@@ -23,9 +23,9 @@ export const prerender = true;
           <span>Green<b>Clean</b></span>
           <small>Admin</small>
         </a>
-        <div id="admin-header-actions" class="row" hidden>
+        <div id="admin-header-actions" class="admin-header-actions" hidden>
           <a class="btn ghost" href="/" target="_blank" rel="noopener noreferrer">View site</a>
-          <button type="button" id="admin-export" class="btn ghost">Export CSV</button>
+          <button type="button" id="admin-export" class="btn ghost">CSV</button>
           <button type="button" id="admin-refresh" class="btn ghost">Refresh</button>
           <button type="button" id="admin-logout" class="btn">Sign out</button>
         </div>
@@ -33,8 +33,11 @@ export const prerender = true;
     </header>
 
     <main class="admin-main">
+      <!-- Initial auth check state (prevents flash of login screen) -->
+      <div id="admin-loading" class="admin-loading">Loading dashboard...</div>
+
       <!-- Login -->
-      <section id="admin-login-section" class="admin-login-wrap">
+      <section id="admin-login-section" class="admin-login-wrap" hidden>
         <div class="admin-login-card">
           <h1>Admin Sign In</h1>
           <p class="muted" style="margin-bottom:1.1rem">

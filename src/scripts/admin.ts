@@ -54,6 +54,7 @@ const state = {
   stats: null as Stats | null,
 };
 
+const loadingEl = document.querySelector<HTMLElement>('#admin-loading');
 const loginSection = document.querySelector<HTMLElement>('#admin-login-section');
 const dashSection = document.querySelector<HTMLElement>('#admin-dashboard-section');
 const loginForm = document.querySelector<HTMLFormElement>('#admin-login-form');
@@ -112,9 +113,11 @@ function toast(msg: string, isBad = false) {
 }
 
 function setLoggedIn(yes: boolean) {
+  if (loadingEl) loadingEl.hidden = true;
   if (loginSection) loginSection.hidden = yes;
   if (dashSection) dashSection.hidden = !yes;
   if (headerActions) headerActions.hidden = !yes;
+  if (!yes && tableBody) tableBody.innerHTML = '';
 }
 
 function populateStatusFilter() {
@@ -193,12 +196,12 @@ function renderBookings() {
           .map(
             (b) => `
           <tr data-kind="booking" data-id="${b.id}">
-            <td>
+            <td data-label="Booking Ref">
               <span class="cell-ref">${esc(b.reference_code)}</span>
               <span class="cell-muted">${esc(formatDate(b.created_at))}</span>
               <span class="cell-muted">${b.lang === 'bn' ? 'Bangla' : 'English'}</span>
             </td>
-            <td>
+            <td data-label="Customer">
               <strong>${esc(b.name)}</strong>
               <span class="cell-muted">${esc(b.phone)}</span>
               <div class="cell-actions">
@@ -206,21 +209,21 @@ function renderBookings() {
                 <a class="chip-link wa" href="https://wa.me/${waPhone(b.phone)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
               </div>
             </td>
-            <td>
+            <td data-label="Service & Address">
               <strong>${esc(b.service)}</strong>
               ${b.package_name ? `<span class="cell-muted">Pkg: ${esc(b.package_name)}${b.flat_size ? ` · Size ${esc(b.flat_size)}` : ''} · ${esc(b.frequency)}</span>` : `<span class="cell-muted">${esc(b.frequency)}</span>`}
               <span class="cell-muted"><strong>${esc(b.area)}</strong> — ${esc(b.address)}</span>
               ${b.note ? `<span class="cell-muted">Note: ${esc(b.note)}</span>` : ''}
             </td>
-            <td style="white-space:nowrap">
+            <td data-label="Schedule" style="white-space:nowrap">
               <strong>${esc(b.visit_date)}</strong>
               <span class="cell-muted">${esc(b.time_slot)}</span>
             </td>
-            <td style="white-space:nowrap">
+            <td data-label="Estimate" style="white-space:nowrap">
               <strong>${esc(bdt(b.estimated_total))}</strong>
               ${b.promo_code ? `<span class="cell-muted">${esc(b.promo_code)} (−${esc(bdt(b.discount_amount))})</span>` : ''}
             </td>
-            <td>
+            <td data-label="Status & Note">
               <select class="status-select" data-action="status" aria-label="Status for ${esc(b.reference_code)}">
                 ${statuses.map((s) => `<option value="${s}"${b.status === s ? ' selected' : ''}>${s.replace('_', ' ')}</option>`).join('')}
               </select>
@@ -273,12 +276,12 @@ function renderInquiries() {
           .map(
             (i) => `
           <tr data-kind="inquiry" data-id="${i.id}">
-            <td>
+            <td data-label="Ref / Type">
               <span class="cell-ref">${esc(i.reference_code)}</span><br />
               <span class="kind-badge" data-kind="${esc(i.kind)}">${esc(i.kind)}</span>
               <span class="cell-muted">${esc(formatDate(i.created_at))}</span>
             </td>
-            <td>
+            <td data-label="Sender">
               <strong>${esc(i.name)}</strong>
               <span class="cell-muted">${esc(i.phone)}</span>
               <div class="cell-actions">
@@ -286,15 +289,15 @@ function renderInquiries() {
                 <a class="chip-link wa" href="https://wa.me/${waPhone(i.phone)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
               </div>
             </td>
-            <td>
+            <td data-label="Details & Message">
               ${i.detail ? `<strong>${esc(i.detail)}</strong>` : ''}
               ${i.message ? `<span class="cell-muted" style="color:var(--ink)">${esc(i.message)}</span>` : '<span class="cell-muted">—</span>'}
             </td>
-            <td>
+            <td data-label="Source">
               <span class="cell-muted">${esc(i.source_path || '/')}</span>
               <span class="cell-muted">${i.lang === 'bn' ? 'Bangla' : 'English'}</span>
             </td>
-            <td>
+            <td data-label="Status & Note">
               <select class="status-select" data-action="status" aria-label="Status for ${esc(i.reference_code)}">
                 ${statuses.map((s) => `<option value="${s}"${i.status === s ? ' selected' : ''}>${s}</option>`).join('')}
               </select>

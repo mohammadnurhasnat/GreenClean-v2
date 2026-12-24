@@ -68,6 +68,7 @@
 
 /* ===== Reset & Typography ===== */
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   background: var(--paper);
   color: var(--ink);

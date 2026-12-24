@@ -6,28 +6,18 @@ import { SITE } from '../config/site';
 <BaseLayout
   lang="en"
   path="/booking-status"
-  title="Check Booking Status | GreenClean"
-  description="Look up your Green Clean Service booking status using your reference code (e.g. GC-XXXXXX) or mobile number."
+  title="Track Your Orders | GreenClean"
+  description="Enter your mobile number to view all running and past Green Clean Service bookings in order."
 >
-  <p class="wrap crumbs"><a href="/">Home</a> / <a href="/booking-status">Booking status</a></p>
+  <p class="wrap crumbs"><a href="/">Home</a> / <a href="/booking-status">Track Order</a></p>
   <section>
-    <div class="wrap simple">
-      <h1>Check booking status</h1>
-      <p>Enter your booking reference code (e.g. <code>GC-AB12CD</code>), your mobile number, or both.</p>
+    <div class="wrap track-wrap">
+      <h1>Track your orders</h1>
+      <p>
+        Enter the <strong>mobile number</strong> you booked with to see all your running and previous bookings in order.
+      </p>
       <search>
-        <form id="status-lookup-form" class="stack" method="get" action="/booking-status">
-          <label for="status-ref">
-            Reference code
-            <input
-              id="status-ref"
-              name="ref"
-              maxlength="20"
-              placeholder="GC-XXXXXX"
-              autocomplete="off"
-              autocapitalize="characters"
-              spellcheck="false"
-            />
-          </label>
+        <form id="status-lookup-form" class="track-card stack" method="get" action="/booking-status">
           <label for="status-phone">
             Mobile number
             <input
@@ -35,15 +25,27 @@ import { SITE } from '../config/site';
               name="phone"
               type="tel"
               inputmode="tel"
-              placeholder="01XXXXXXXXX"
+              placeholder="017XXXXXXXX"
               autocomplete="tel"
             />
           </label>
-          <button type="submit" class="btn">Check status</button>
+          <label for="status-ref">
+            Order ID <span class="muted" style="font-weight:400">(optional)</span>
+            <input
+              id="status-ref"
+              name="ref"
+              inputmode="numeric"
+              maxlength="20"
+              placeholder="e.g. 1000"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <button type="submit" class="btn">Find my orders</button>
         </form>
       </search>
-      <div id="status-results" aria-live="polite" style="margin-top:1rem"></div>
-      <p class="muted" style="margin-top:1.5rem">
+      <div id="status-results" aria-live="polite" style="margin-top:1.4rem"></div>
+      <p class="muted" style="margin-top:1.8rem">
         Need to reschedule or cancel? Call <a href={`tel:${SITE.phone}`}>{SITE.phone}</a> or{' '}
         <a href={SITE.whatsappUrl}>message us on WhatsApp</a>. See our{' '}
         <a href="/cancellation">cancellation policy</a>.

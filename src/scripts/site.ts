@@ -319,17 +319,21 @@ if (bookingForm) {
       const est = data.quote?.estimatedTotal
         ? `<br>${lang === 'bn' ? 'আনুমানিক মোট' : 'Estimated total'}: <strong>${formatBdt(data.quote.estimatedTotal, lang)}</strong>`
         : '';
-      const statusLink = lang === 'bn' ? `/bn/booking-status?ref=${encodeURIComponent(ref)}` : `/booking-status?ref=${encodeURIComponent(ref)}`;
+      const submittedPhone = (payload.phone || '').trim();
+      const statusQuery = submittedPhone
+        ? `phone=${encodeURIComponent(submittedPhone)}`
+        : `ref=${encodeURIComponent(ref)}`;
+      const statusLink = lang === 'bn' ? `/bn/booking-status?${statusQuery}` : `/booking-status?${statusQuery}`;
       const waBtn = data.whatsappUrl
-        ? `<p class="row" style="margin:.8rem 0 0"><a class="btn" href="${data.whatsappUrl}" target="_blank" rel="noopener noreferrer">${lang === 'bn' ? 'WhatsApp-এ নিশ্চিত করুন' : 'Confirm on WhatsApp'}</a><a class="btn ghost" href="${statusLink}">${lang === 'bn' ? 'স্ট্যাটাস দেখুন' : 'Check status'}</a></p>`
+        ? `<p class="row" style="margin:.8rem 0 0"><a class="btn" href="${data.whatsappUrl}" target="_blank" rel="noopener noreferrer">${lang === 'bn' ? 'WhatsApp-এ নিশ্চিত করুন' : 'Confirm on WhatsApp'}</a><a class="btn ghost" href="${statusLink}">${lang === 'bn' ? 'অর্ডার ট্র্যাক করুন' : 'Track order'}</a></p>`
         : '';
 
       showFormBanner(
         bookingForm,
         'good',
         lang === 'bn'
-          ? `<strong>বুকিং সফলভাবে গ্রহণ করা হয়েছে!</strong><br>রেফারেন্স কোড: <strong>${ref}</strong>${est}<br>আমরা শীঘ্রই কল করে সময় ও দাম নিশ্চিত করব।${waBtn}`
-          : `<strong>Booking received!</strong><br>Reference code: <strong>${ref}</strong>${est}<br>We will call you shortly to confirm price and time.${waBtn}`,
+          ? `<strong>বুকিং সফলভাবে গ্রহণ করা হয়েছে!</strong><br>অর্ডার আইডি: <strong>#${ref}</strong>${est}<br>আমরা শীঘ্রই কল করে সময় ও দাম নিশ্চিত করব।${waBtn}`
+          : `<strong>Booking received!</strong><br>Order ID: <strong>#${ref}</strong>${est}<br>We will call you shortly to confirm price and time.${waBtn}`,
       );
       bookingForm.reset();
       resetTurnstile(bookingForm);
@@ -544,65 +548,153 @@ if (statusForm && statusResults) {
     cancelled: { en: 'Cancelled', bn: 'বাতিল' },
   };
 
-  const runLookup = async (ref: string, phone: string) => {
-    if (!ref && !phone) return;
-    statusResults.innerHTML = `<p class="muted">${lang === 'bn' ? 'খোঁজা হচ্ছে...' : 'Looking up booking...'}</p>`;
+  const toBnNum = (n: number | string) =>
+    lang === 'bn' ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]) : String(n);
+
+  const esc = (s: string) =>
+    s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] || c);
+
+  const stepOrder = ['pending', 'confirmed', 'assigned', 'in_progress', 'completed'];
+  const stepLabels = [
+    { key: 'pending', en: 'Received', bn: 'গৃহীত' },
+    { key: 'confirmed', en: 'Confirmed', bn: 'নিশ্চিত' },
+    { key: 'assigned', en: 'Assigned', bn: 'টিম রেডি' },
+    { key: 'in_progress', en: 'Working', bn: 'চলমান' },
+  ];
+
+  const renderProgress = (status: string) => {
+    const idx = stepOrder.indexOf(status);
+    if (idx < 0 || status === 'cancelled') return '';
+    return `<div class="track-steps" aria-label="${lang === 'bn' ? 'অর্ডারের অগ্রগতি' : 'Order progress'}">${stepLabels
+      .map((s, i) => {
+        const cls = i < idx ? 'done' : i === idx ? 'current' : '';
+        return `<span class="track-step ${cls}">${s[lang]}</span>`;
+      })
+      .join('')}</div>`;
+  };
+
+  interface TrackBooking {
+    referenceCode: string;
+    status: string;
+    isActive?: boolean;
+    customer: string;
+    service: string;
+    area: string;
+    visitDate: string;
+    timeSlot: string;
+    packageName: string | null;
+    flatSize?: string | null;
+    promoCode: string | null;
+    estimatedTotal: number | null;
+    createdAt?: string;
+  }
+
+  const renderOrderCard = (b: TrackBooking, serial: number, isActive: boolean) => {
+    const stLabel = statusLabels[b.status]?.[lang] || b.status;
+    const bookHref = `${lang === 'bn' ? '/bn/book' : '/book'}?service=${encodeURIComponent(b.service)}&area=${encodeURIComponent(b.area)}${b.packageName ? `&package=${encodeURIComponent(b.packageName)}` : ''}${b.flatSize ? `&size=${encodeURIComponent(b.flatSize)}` : ''}`;
+    const totalLine = b.estimatedTotal
+      ? `<p><strong>${lang === 'bn' ? 'আনুমানিক মূল্য:' : 'Estimate:'}</strong> ${formatBdt(b.estimatedTotal, lang)}${b.promoCode ? ` (${esc(b.promoCode)})` : ''}</p>`
+      : '';
+    const pkgText = b.packageName ? ` (${esc(b.packageName)})` : '';
+    const createdStr = b.createdAt
+      ? new Date(b.createdAt).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', {
+          timeZone: 'Asia/Dhaka',
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        })
+      : '';
+
+    return `
+      <article class="track-order-card${isActive ? ' is-active' : ''}">
+        <div class="track-order-head">
+          <div class="track-order-id">
+            <span class="track-serial">#${toBnNum(serial)}</span>
+            <strong>${/^\d+$/.test(b.referenceCode) ? (lang === 'bn' ? `অর্ডার #${esc(b.referenceCode)}` : `Order #${esc(b.referenceCode)}`) : esc(b.referenceCode)}</strong>
+          </div>
+          <span class="status-badge" data-status="${esc(b.status)}">${esc(stLabel)}</span>
+        </div>
+        <div class="track-order-meta">
+          <p><strong>${lang === 'bn' ? 'সার্ভিস:' : 'Service:'}</strong> ${esc(b.service)}${pkgText}</p>
+          <p><strong>${lang === 'bn' ? 'এলাকা:' : 'Area:'}</strong> ${esc(b.area)}</p>
+          <p><strong>${lang === 'bn' ? 'তারিখ ও সময়:' : 'Schedule:'}</strong> ${esc(b.visitDate)} · ${esc(b.timeSlot)}</p>
+          ${totalLine}
+          <p><strong>${lang === 'bn' ? 'গ্রাহক:' : 'Customer:'}</strong> ${esc(b.customer)}</p>
+        </div>
+        ${isActive ? renderProgress(b.status) : ''}
+        <div class="track-order-foot">
+          <span class="muted">${createdStr ? (lang === 'bn' ? `বুকিং: ${esc(createdStr)}` : `Booked: ${esc(createdStr)}`) : ''}</span>
+          ${!isActive ? `<a class="btn ghost" href="${bookHref}">${lang === 'bn' ? 'আবার বুক করুন' : 'Book again'}</a>` : ''}
+        </div>
+      </article>`;
+  };
+
+  const runLookup = async (ref: string, phone: string, pushUrl = false) => {
+    if (!ref && !phone) {
+      statusResults.innerHTML = `<div class="note bad" role="alert">${
+        lang === 'bn'
+          ? 'অনুগ্রহ করে আপনার মোবাইল নম্বর অথবা অর্ডার রেফারেন্স কোড লিখুন।'
+          : 'Please enter your mobile number or order reference code.'
+      }</div>`;
+      return;
+    }
+
+    const qs = new URLSearchParams();
+    if (phone) qs.set('phone', phone);
+    if (ref) qs.set('ref', ref);
+    if (pushUrl) {
+      history.replaceState(null, '', `${location.pathname}?${qs.toString()}`);
+    }
+
+    statusResults.innerHTML = `<p class="muted">${lang === 'bn' ? 'আপনার অর্ডারগুলো খোঁজা হচ্ছে...' : 'Finding your orders...'}</p>`;
     try {
-      const qs = new URLSearchParams();
-      if (ref) qs.set('ref', ref);
-      if (phone) qs.set('phone', phone);
       const res = await fetch(`/api/booking-status?${qs.toString()}`);
       const data = (await res.json()) as {
         ok: boolean;
         message?: string;
-        bookings?: Array<{
-          referenceCode: string;
-          status: string;
-          customer: string;
-          service: string;
-          area: string;
-          visitDate: string;
-          timeSlot: string;
-          packageName: string | null;
-          promoCode: string | null;
-          estimatedTotal: number | null;
-        }>;
+        bookings?: TrackBooking[];
       };
       if (!res.ok || !data.ok) {
-        statusResults.innerHTML = `<div class="note bad" role="alert">${data.message || (lang === 'bn' ? 'খুঁজে পাওয়া যায়নি।' : 'Lookup failed.')}</div>`;
+        statusResults.innerHTML = `<div class="note bad" role="alert">${esc(data.message || (lang === 'bn' ? 'খুঁজে পাওয়া যায়নি।' : 'Lookup failed.'))}</div>`;
         return;
       }
       const rows = data.bookings || [];
       if (rows.length === 0) {
         statusResults.innerHTML = `<div class="note" role="status">${
           lang === 'bn'
-            ? 'এই রেফারেন্স বা মোবাইল নম্বরে কোনো বুকিং পাওয়া যায়নি। সাহায্যের জন্য +8801577464706-এ কল করুন।'
-            : 'No booking found for that reference or mobile number. Call +8801577464706 for help.'
+            ? 'এই মোবাইল নম্বর বা রেফারেন্সে কোনো বুকিং পাওয়া যায়নি। সাহায্যের জন্য +8801577464706-এ কল করুন।'
+            : 'No bookings found for that mobile number or reference. Call +8801577464706 for help.'
         }</div>`;
         return;
       }
-      const esc = (s: string) =>
-        s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] || c);
-      statusResults.innerHTML = rows
-        .map((b) => {
-          const stLabel = statusLabels[b.status]?.[lang] || b.status;
-          const totalLine = b.estimatedTotal
-            ? `<p style="margin:.25rem 0"><strong>${lang === 'bn' ? 'আনুমানিক মূল্য:' : 'Estimated total:'}</strong> ${formatBdt(b.estimatedTotal, lang)}${b.promoCode ? ` (${esc(b.promoCode)})` : ''}</p>`
-            : '';
-          return `
-            <div class="panel" style="margin-top:1rem">
-              <div class="row" style="justify-content:space-between;margin-bottom:.4rem">
-                <strong>${esc(b.referenceCode)}</strong>
-                <span class="status-badge" data-status="${esc(b.status)}">${esc(stLabel)}</span>
-              </div>
-              <p style="margin:.25rem 0"><strong>${lang === 'bn' ? 'গ্রাহক:' : 'Customer:'}</strong> ${esc(b.customer)}</p>
-              <p style="margin:.25rem 0"><strong>${lang === 'bn' ? 'সার্ভিস:' : 'Service:'}</strong> ${esc(b.service)}${b.packageName ? ` (${esc(b.packageName)})` : ''}</p>
-              <p style="margin:.25rem 0"><strong>${lang === 'bn' ? 'এলাকা:' : 'Area:'}</strong> ${esc(b.area)}</p>
-              <p style="margin:.25rem 0"><strong>${lang === 'bn' ? 'তারিখ ও সময়:' : 'Date & time:'}</strong> ${esc(b.visitDate)} · ${esc(b.timeSlot)}</p>
-              ${totalLine}
-            </div>`;
-        })
-        .join('');
+
+      const activeStatuses = new Set(['pending', 'confirmed', 'assigned', 'in_progress']);
+      const activeRows = rows.filter((b) => b.isActive ?? activeStatuses.has(b.status));
+      const pastRows = rows.filter((b) => !(b.isActive ?? activeStatuses.has(b.status)));
+
+      const parts: string[] = [
+        `<div class="track-summary-bar">
+          <span class="track-pill">${lang === 'bn' ? `মোট অর্ডার: ${toBnNum(rows.length)}` : `Total orders: ${rows.length}`}</span>
+          ${activeRows.length > 0 ? `<span class="track-pill active">${lang === 'bn' ? `রানিং: ${toBnNum(activeRows.length)}` : `Running: ${activeRows.length}`}</span>` : ''}
+          ${pastRows.length > 0 ? `<span class="track-pill">${lang === 'bn' ? `পূর্ববর্তী: ${toBnNum(pastRows.length)}` : `Previous: ${pastRows.length}`}</span>` : ''}
+        </div>`,
+      ];
+
+      if (activeRows.length > 0) {
+        parts.push(
+          `<h2 class="track-group-head running">${lang === 'bn' ? `চলমান / রানিং বুকিং (${toBnNum(activeRows.length)})` : `Running bookings (${activeRows.length})`}</h2>`,
+        );
+        parts.push(`<div class="track-order-list">${activeRows.map((b, i) => renderOrderCard(b, i + 1, true)).join('')}</div>`);
+      }
+
+      if (pastRows.length > 0) {
+        parts.push(
+          `<h2 class="track-group-head">${lang === 'bn' ? `পূর্ববর্তী বুকিংসমূহ (${toBnNum(pastRows.length)})` : `Previous orders (${pastRows.length})`}</h2>`,
+        );
+        parts.push(`<div class="track-order-list">${pastRows.map((b, i) => renderOrderCard(b, i + 1, false)).join('')}</div>`);
+      }
+
+      statusResults.innerHTML = parts.join('');
     } catch {
       statusResults.innerHTML = `<div class="note bad" role="alert">${
         lang === 'bn'
@@ -616,7 +708,7 @@ if (statusForm && statusResults) {
     e.preventDefault();
     const ref = (statusForm.querySelector<HTMLInputElement>('input[name="ref"]')?.value || '').trim();
     const phone = (statusForm.querySelector<HTMLInputElement>('input[name="phone"]')?.value || '').trim();
-    runLookup(ref, phone);
+    runLookup(ref, phone, true);
   });
 
   const qp = new URLSearchParams(location.search);
@@ -631,6 +723,6 @@ if (statusForm && statusResults) {
     if (phoneEl) phoneEl.value = qPhone;
   }
   if (qRef || qPhone) {
-    runLookup(qRef, qPhone);
+    runLookup(qRef, qPhone, false);
   }
 }

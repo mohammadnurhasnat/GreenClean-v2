@@ -43,6 +43,7 @@ async function run() {
   });
   const bData = await bRes.json();
   assert(bRes.status === 201 && bData.ok, `POST /api/bookings failed: ${JSON.stringify(bData)}`);
+  assert(/^\d{4,}$/.test(bData.referenceCode) && Number(bData.referenceCode) >= 1000, `Expected numeric Order ID >= 1000, got ${bData.referenceCode}`);
   assert(bData.quote.baseAmount === 4500, `Expected base 4500, got ${bData.quote.baseAmount}`);
   assert(bData.quote.promoDiscount === 350, `Expected promo cap 350, got ${bData.quote.promoDiscount}`);
   assert(bData.quote.estimatedTotal === 4150, `Expected total 4150, got ${bData.quote.estimatedTotal}`);

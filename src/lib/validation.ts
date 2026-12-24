@@ -74,7 +74,7 @@ export function buildBookingWhatsappUrl(
     payload.lang === 'bn'
       ? [
           `আসসালামু আলাইকুম, আমি Green Clean Service-এ বুকিং করেছি।`,
-          `রেফারেন্স: ${payload.ref}`,
+          `অর্ডার আইডি: #${payload.ref}`,
           `নাম: ${payload.name}`,
           `মোবাইল: ${payload.phone}`,
           `সার্ভিস: ${payload.service}`,
@@ -89,7 +89,7 @@ export function buildBookingWhatsappUrl(
         ]
       : [
           `Hello Green Clean Service, I just submitted a booking.`,
-          `Reference: ${payload.ref}`,
+          `Order ID: #${payload.ref}`,
           `Name: ${payload.name}`,
           `Phone: ${payload.phone}`,
           `Service: ${payload.service}`,

@@ -4,9 +4,9 @@ import { calculateBookingQuote } from '../../config/pricing';
 import { SITE } from '../../config/site';
 import {
   checkRateLimit,
-  generateReferenceCode,
   getClientIp,
   jsonResponse,
+  nextBookingOrderId,
   normalizeBdPhone,
   verifyTurnstile,
 } from '../../lib/security';
@@ -42,7 +42,7 @@ export const POST: APIRoute = async ({ request }) => {
     // Silent honeypot success for bots
     if (data.website && data.website.trim().length > 0) {
       console.log(JSON.stringify({ message: 'honeypot_triggered', route: '/api/bookings', clientIp }));
-      return jsonResponse({ ok: true, referenceCode: 'GC-RECEIVED' }, 200);
+      return jsonResponse({ ok: true, referenceCode: '1000' }, 200);
     }
 
     // D1 rate limit: max 10 bookings per IP per 10 minutes
@@ -109,7 +109,7 @@ export const POST: APIRoute = async ({ request }) => {
       promo: data.promo,
     });
 
-    const referenceCode = generateReferenceCode('GC');
+    const referenceCode = await nextBookingOrderId(db);
     const phoneNormalized = normalizeBdPhone(data.phone);
     const discountAmount = quote.frequencyDiscount + quote.promoDiscount;
 

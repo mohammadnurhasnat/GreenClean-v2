@@ -33,6 +33,7 @@ export const NAV_ITEMS = {
     { href: '/areas', label: 'Areas' },
     { href: '/business', label: 'Offices' },
     { href: '/offers', label: 'Offers' },
+    { href: '/booking-status', label: 'Track Order' },
   ],
   bn: [
     { href: '/bn', label: 'হোম' },
@@ -41,6 +42,7 @@ export const NAV_ITEMS = {
     { href: '/bn/areas', label: 'এলাকা' },
     { href: '/bn/business', label: 'অফিস' },
     { href: '/bn/offers', label: 'অফার' },
+    { href: '/bn/booking-status', label: 'ট্র্যাক করুন' },
   ],
 } as const;
 

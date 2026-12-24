@@ -13,6 +13,28 @@ export function generateReferenceCode(prefix: 'GC' | 'INQ'): string {
   return `${prefix}-${suffix}`;
 }
 
+/**
+ * Atomically allocate the next sequential numeric booking Order ID starting at 1000.
+ * Uses D1's single-statement UPDATE ... RETURNING so concurrent bookings never collide.
+ */
+export async function nextBookingOrderId(db: D1Database): Promise<string> {
+  await db
+    .prepare(`INSERT OR IGNORE INTO order_counters (name, last_value) VALUES ('booking', 999)`)
+    .run();
+  const row = await db
+    .prepare(
+      `UPDATE order_counters
+       SET last_value = last_value + 1
+       WHERE name = 'booking'
+       RETURNING last_value`,
+    )
+    .first<{ last_value: number }>();
+  if (!row || typeof row.last_value !== 'number') {
+    throw new Error('ORDER_COUNTER_FAILED');
+  }
+  return String(row.last_value);
+}
+
 /** Normalize Bangladeshi phone numbers to digits-only 01XXXXXXXXX for indexing & lookup. */
 export function normalizeBdPhone(raw: string): string {
   const digits = raw.replace(/\D+/g, '');

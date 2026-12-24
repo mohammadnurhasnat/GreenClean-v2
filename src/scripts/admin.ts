@@ -47,11 +47,14 @@ interface Stats {
   newInquiries: number;
 }
 
+const ACTIVE_BOOKING_STATUSES = new Set(['pending', 'confirmed', 'assigned', 'in_progress']);
+
 const state = {
   tab: 'bookings' as 'bookings' | 'inquiries',
   bookings: [] as BookingRow[],
   inquiries: [] as InquiryRow[],
   stats: null as Stats | null,
+  openKeys: new Set<string>(),
 };
 
 const loadingEl = document.querySelector<HTMLElement>('#admin-loading');
@@ -60,12 +63,14 @@ const dashSection = document.querySelector<HTMLElement>('#admin-dashboard-sectio
 const loginForm = document.querySelector<HTMLFormElement>('#admin-login-form');
 const loginError = document.querySelector<HTMLElement>('#admin-login-error');
 const headerActions = document.querySelector<HTMLElement>('#admin-header-actions');
-const tableBody = document.querySelector<HTMLElement>('#admin-table-wrap');
+const listWrap = document.querySelector<HTMLElement>('#admin-table-wrap');
 const searchInput = document.querySelector<HTMLInputElement>('#admin-search');
 const statusFilter = document.querySelector<HTMLSelectElement>('#admin-status-filter');
 const tabBookings = document.querySelector<HTMLButtonElement>('#tab-bookings');
 const tabInquiries = document.querySelector<HTMLButtonElement>('#tab-inquiries');
 const toastEl = document.querySelector<HTMLElement>('#admin-toast');
+
+const CHEVRON_SVG = `<svg class="order-chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
 
 function esc(v: unknown): string {
   return String(v ?? '').replace(/[&<>"']/g, (c) => {
@@ -117,7 +122,7 @@ function setLoggedIn(yes: boolean) {
   if (loginSection) loginSection.hidden = yes;
   if (dashSection) dashSection.hidden = !yes;
   if (headerActions) headerActions.hidden = !yes;
-  if (!yes && tableBody) tableBody.innerHTML = '';
+  if (!yes && listWrap) listWrap.innerHTML = '';
 }
 
 function populateStatusFilter() {
@@ -160,8 +165,86 @@ function renderStats() {
   if (tabInquiries) tabInquiries.textContent = `Inquiries (${state.stats.totalInquiries})`;
 }
 
+function renderBookingItem(b: BookingRow, serial: number, isRunning: boolean): string {
+  const key = `booking:${b.id}`;
+  const isOpen = state.openKeys.has(key);
+  const statuses = ['pending', 'confirmed', 'assigned', 'in_progress', 'completed', 'cancelled'];
+  const pkgBits = [
+    b.package_name ? `Pkg: ${esc(b.package_name)}` : '',
+    b.flat_size ? `Size ${esc(b.flat_size)}` : '',
+    esc(b.frequency),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return `
+    <details class="order-item${isRunning ? ' is-running' : ''}" data-kind="booking" data-id="${b.id}" data-key="${key}"${isOpen ? ' open' : ''}>
+      <summary>
+        <span class="order-serial">#${serial}</span>
+        <div class="order-summary-main">
+          <div class="order-summary-top">
+            <span class="order-ref">${/^\d+$/.test(b.reference_code) ? `Order #${esc(b.reference_code)}` : esc(b.reference_code)}</span>
+            <span class="order-name">${esc(b.name)}</span>
+          </div>
+          <span class="order-sub">${esc(b.service)} · ${esc(b.area)} · ${esc(b.visit_date)} (${esc(b.time_slot)})</span>
+        </div>
+        <div class="order-summary-right">
+          <span class="order-price">${esc(bdt(b.estimated_total))}</span>
+          <span class="status-badge" data-status="${esc(b.status)}">${esc(b.status.replace('_', ' '))}</span>
+        </div>
+        ${CHEVRON_SVG}
+      </summary>
+      <div class="order-detail">
+        <div class="order-detail-grid">
+          <div class="detail-block">
+            <span class="detail-label">Customer</span>
+            <span class="detail-value"><strong>${esc(b.name)}</strong></span>
+            <span class="detail-value">${esc(b.phone)}</span>
+            <div class="cell-actions">
+              <a class="chip-link" href="tel:${esc(b.phone)}">Call</a>
+              <a class="chip-link wa" href="https://wa.me/${waPhone(b.phone)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            </div>
+          </div>
+          <div class="detail-block">
+            <span class="detail-label">Service &amp; Package</span>
+            <span class="detail-value"><strong>${esc(b.service)}</strong></span>
+            <span class="detail-value cell-muted">${pkgBits}</span>
+            ${b.promo_code ? `<span class="detail-value cell-muted">Promo: ${esc(b.promo_code)} (−${esc(bdt(b.discount_amount))})</span>` : ''}
+          </div>
+          <div class="detail-block">
+            <span class="detail-label">Address</span>
+            <span class="detail-value"><strong>${esc(b.area)}</strong> — ${esc(b.address)}</span>
+            ${b.note ? `<span class="detail-value cell-muted">Customer note: ${esc(b.note)}</span>` : ''}
+          </div>
+          <div class="detail-block">
+            <span class="detail-label">Schedule &amp; Meta</span>
+            <span class="detail-value"><strong>${esc(b.visit_date)}</strong> · ${esc(b.time_slot)}</span>
+            <span class="detail-value cell-muted">Booked: ${esc(formatDate(b.created_at))} (${b.lang === 'bn' ? 'Bangla' : 'English'})</span>
+            <span class="detail-value cell-muted">Estimate: <strong>${esc(bdt(b.estimated_total))}</strong></span>
+          </div>
+        </div>
+        <div class="order-controls">
+          <label>
+            Order status
+            <select class="status-select" data-action="status" aria-label="Status for ${esc(b.reference_code)}">
+              ${statuses.map((s) => `<option value="${s}"${b.status === s ? ' selected' : ''}>${s.replace('_', ' ')}</option>`).join('')}
+            </select>
+          </label>
+          <label>
+            Internal note
+            <input class="admin-note-input" data-action="note" placeholder="Add follow-up note..." value="${esc(b.admin_note || '')}" />
+          </label>
+          <div class="order-control-btns">
+            <button type="button" class="chip-link save" data-action="save-note">Save note</button>
+            <button type="button" class="chip-link del" data-action="delete">Delete</button>
+          </div>
+        </div>
+      </div>
+    </details>`;
+}
+
 function renderBookings() {
-  if (!tableBody) return;
+  if (!listWrap) return;
   const q = (searchInput?.value || '').trim().toLowerCase();
   const st = statusFilter?.value || '';
 
@@ -174,75 +257,90 @@ function renderBookings() {
   });
 
   if (rows.length === 0) {
-    tableBody.innerHTML = `<div class="admin-empty">No bookings match your current filter.</div>`;
+    listWrap.innerHTML = `<div class="admin-empty">No bookings match your current filter.</div>`;
     return;
   }
 
-  const statuses = ['pending', 'confirmed', 'assigned', 'in_progress', 'completed', 'cancelled'];
-  tableBody.innerHTML = `
-    <table class="admin-table">
-      <thead>
-        <tr>
-          <th>Ref / Created</th>
-          <th>Customer</th>
-          <th>Service &amp; Address</th>
-          <th>Schedule</th>
-          <th>Estimate</th>
-          <th>Status &amp; Note</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${rows
-          .map(
-            (b) => `
-          <tr data-kind="booking" data-id="${b.id}">
-            <td data-label="Booking Ref">
-              <span class="cell-ref">${esc(b.reference_code)}</span>
-              <span class="cell-muted">${esc(formatDate(b.created_at))}</span>
-              <span class="cell-muted">${b.lang === 'bn' ? 'Bangla' : 'English'}</span>
-            </td>
-            <td data-label="Customer">
-              <strong>${esc(b.name)}</strong>
-              <span class="cell-muted">${esc(b.phone)}</span>
-              <div class="cell-actions">
-                <a class="chip-link" href="tel:${esc(b.phone)}">Call</a>
-                <a class="chip-link wa" href="https://wa.me/${waPhone(b.phone)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-              </div>
-            </td>
-            <td data-label="Service & Address">
-              <strong>${esc(b.service)}</strong>
-              ${b.package_name ? `<span class="cell-muted">Pkg: ${esc(b.package_name)}${b.flat_size ? ` · Size ${esc(b.flat_size)}` : ''} · ${esc(b.frequency)}</span>` : `<span class="cell-muted">${esc(b.frequency)}</span>`}
-              <span class="cell-muted"><strong>${esc(b.area)}</strong> — ${esc(b.address)}</span>
-              ${b.note ? `<span class="cell-muted">Note: ${esc(b.note)}</span>` : ''}
-            </td>
-            <td data-label="Schedule" style="white-space:nowrap">
-              <strong>${esc(b.visit_date)}</strong>
-              <span class="cell-muted">${esc(b.time_slot)}</span>
-            </td>
-            <td data-label="Estimate" style="white-space:nowrap">
-              <strong>${esc(bdt(b.estimated_total))}</strong>
-              ${b.promo_code ? `<span class="cell-muted">${esc(b.promo_code)} (−${esc(bdt(b.discount_amount))})</span>` : ''}
-            </td>
-            <td data-label="Status & Note">
-              <select class="status-select" data-action="status" aria-label="Status for ${esc(b.reference_code)}">
-                ${statuses.map((s) => `<option value="${s}"${b.status === s ? ' selected' : ''}>${s.replace('_', ' ')}</option>`).join('')}
-              </select>
-              <input class="admin-note-input" data-action="note" placeholder="Internal note..." value="${esc(b.admin_note || '')}" />
-              <div class="cell-actions">
-                <button type="button" class="chip-link" data-action="save-note">Save note</button>
-                <button type="button" class="chip-link del" data-action="delete">Delete</button>
-              </div>
-            </td>
-          </tr>`,
-          )
-          .join('')}
-      </tbody>
-    </table>
-  `;
+  const running = rows.filter((b) => ACTIVE_BOOKING_STATUSES.has(b.status));
+  const finished = rows.filter((b) => !ACTIVE_BOOKING_STATUSES.has(b.status));
+
+  const sections: string[] = [];
+  if (running.length > 0) {
+    sections.push(`<h2 class="order-group-head running"><span>Running Orders</span><span>${running.length}</span></h2>`);
+    sections.push(`<div class="order-list">${running.map((b, i) => renderBookingItem(b, i + 1, true)).join('')}</div>`);
+  }
+  if (finished.length > 0) {
+    sections.push(`<h2 class="order-group-head"><span>Completed / Cancelled</span><span>${finished.length}</span></h2>`);
+    sections.push(`<div class="order-list">${finished.map((b, i) => renderBookingItem(b, i + 1, false)).join('')}</div>`);
+  }
+  listWrap.innerHTML = sections.join('');
+}
+
+function renderInquiryItem(i: InquiryRow, serial: number, isNew: boolean): string {
+  const key = `inquiry:${i.id}`;
+  const isOpen = state.openKeys.has(key);
+  const statuses = ['new', 'contacted', 'closed'];
+  return `
+    <details class="order-item${isNew ? ' is-running' : ''}" data-kind="inquiry" data-id="${i.id}" data-key="${key}"${isOpen ? ' open' : ''}>
+      <summary>
+        <span class="order-serial">#${serial}</span>
+        <div class="order-summary-main">
+          <div class="order-summary-top">
+            <span class="order-ref">${esc(i.reference_code)}</span>
+            <span class="order-name">${esc(i.name)}</span>
+          </div>
+          <span class="order-sub">${esc(i.kind)} · ${esc(formatDate(i.created_at))}${i.detail ? ` · ${esc(i.detail)}` : ''}</span>
+        </div>
+        <div class="order-summary-right">
+          <span class="kind-badge" data-kind="${esc(i.kind)}">${esc(i.kind)}</span>
+          <span class="status-badge" data-status="${esc(i.status)}">${esc(i.status)}</span>
+        </div>
+        ${CHEVRON_SVG}
+      </summary>
+      <div class="order-detail">
+        <div class="order-detail-grid">
+          <div class="detail-block">
+            <span class="detail-label">Sender</span>
+            <span class="detail-value"><strong>${esc(i.name)}</strong></span>
+            <span class="detail-value">${esc(i.phone)}</span>
+            <div class="cell-actions">
+              <a class="chip-link" href="tel:${esc(i.phone)}">Call</a>
+              <a class="chip-link wa" href="https://wa.me/${waPhone(i.phone)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            </div>
+          </div>
+          <div class="detail-block">
+            <span class="detail-label">Details &amp; Message</span>
+            ${i.detail ? `<span class="detail-value"><strong>${esc(i.detail)}</strong></span>` : ''}
+            <span class="detail-value">${i.message ? esc(i.message) : '—'}</span>
+          </div>
+          <div class="detail-block">
+            <span class="detail-label">Source</span>
+            <span class="detail-value">${esc(i.source_path || '/')} (${i.lang === 'bn' ? 'Bangla' : 'English'})</span>
+            <span class="detail-value cell-muted">${esc(formatDate(i.created_at))}</span>
+          </div>
+        </div>
+        <div class="order-controls">
+          <label>
+            Status
+            <select class="status-select" data-action="status" aria-label="Status for ${esc(i.reference_code)}">
+              ${statuses.map((s) => `<option value="${s}"${i.status === s ? ' selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </label>
+          <label>
+            Internal note
+            <input class="admin-note-input" data-action="note" placeholder="Add follow-up note..." value="${esc(i.admin_note || '')}" />
+          </label>
+          <div class="order-control-btns">
+            <button type="button" class="chip-link save" data-action="save-note">Save note</button>
+            <button type="button" class="chip-link del" data-action="delete">Delete</button>
+          </div>
+        </div>
+      </div>
+    </details>`;
 }
 
 function renderInquiries() {
-  if (!tableBody) return;
+  if (!listWrap) return;
   const q = (searchInput?.value || '').trim().toLowerCase();
   const st = statusFilter?.value || '';
 
@@ -255,64 +353,23 @@ function renderInquiries() {
   });
 
   if (rows.length === 0) {
-    tableBody.innerHTML = `<div class="admin-empty">No inquiries match your current filter.</div>`;
+    listWrap.innerHTML = `<div class="admin-empty">No inquiries match your current filter.</div>`;
     return;
   }
 
-  const statuses = ['new', 'contacted', 'closed'];
-  tableBody.innerHTML = `
-    <table class="admin-table">
-      <thead>
-        <tr>
-          <th>Ref / Type</th>
-          <th>Sender</th>
-          <th>Details &amp; Message</th>
-          <th>Source</th>
-          <th>Status &amp; Note</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${rows
-          .map(
-            (i) => `
-          <tr data-kind="inquiry" data-id="${i.id}">
-            <td data-label="Ref / Type">
-              <span class="cell-ref">${esc(i.reference_code)}</span><br />
-              <span class="kind-badge" data-kind="${esc(i.kind)}">${esc(i.kind)}</span>
-              <span class="cell-muted">${esc(formatDate(i.created_at))}</span>
-            </td>
-            <td data-label="Sender">
-              <strong>${esc(i.name)}</strong>
-              <span class="cell-muted">${esc(i.phone)}</span>
-              <div class="cell-actions">
-                <a class="chip-link" href="tel:${esc(i.phone)}">Call</a>
-                <a class="chip-link wa" href="https://wa.me/${waPhone(i.phone)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-              </div>
-            </td>
-            <td data-label="Details & Message">
-              ${i.detail ? `<strong>${esc(i.detail)}</strong>` : ''}
-              ${i.message ? `<span class="cell-muted" style="color:var(--ink)">${esc(i.message)}</span>` : '<span class="cell-muted">—</span>'}
-            </td>
-            <td data-label="Source">
-              <span class="cell-muted">${esc(i.source_path || '/')}</span>
-              <span class="cell-muted">${i.lang === 'bn' ? 'Bangla' : 'English'}</span>
-            </td>
-            <td data-label="Status & Note">
-              <select class="status-select" data-action="status" aria-label="Status for ${esc(i.reference_code)}">
-                ${statuses.map((s) => `<option value="${s}"${i.status === s ? ' selected' : ''}>${s}</option>`).join('')}
-              </select>
-              <input class="admin-note-input" data-action="note" placeholder="Internal note..." value="${esc(i.admin_note || '')}" />
-              <div class="cell-actions">
-                <button type="button" class="chip-link" data-action="save-note">Save note</button>
-                <button type="button" class="chip-link del" data-action="delete">Delete</button>
-              </div>
-            </td>
-          </tr>`,
-          )
-          .join('')}
-      </tbody>
-    </table>
-  `;
+  const fresh = rows.filter((i) => i.status === 'new');
+  const handled = rows.filter((i) => i.status !== 'new');
+
+  const sections: string[] = [];
+  if (fresh.length > 0) {
+    sections.push(`<h2 class="order-group-head running"><span>New Inquiries</span><span>${fresh.length}</span></h2>`);
+    sections.push(`<div class="order-list">${fresh.map((i, idx) => renderInquiryItem(i, idx + 1, true)).join('')}</div>`);
+  }
+  if (handled.length > 0) {
+    sections.push(`<h2 class="order-group-head"><span>Contacted / Closed</span><span>${handled.length}</span></h2>`);
+    sections.push(`<div class="order-list">${handled.map((i, idx) => renderInquiryItem(i, idx + 1, false)).join('')}</div>`);
+  }
+  listWrap.innerHTML = sections.join('');
 }
 
 function renderActiveTab() {
@@ -354,6 +411,19 @@ async function loadOverview() {
   }
 }
 
+// Track open/closed accordion items across re-renders
+listWrap?.addEventListener(
+  'toggle',
+  (e) => {
+    const el = e.target as HTMLElement;
+    if (el instanceof HTMLDetailsElement && el.dataset.key) {
+      if (el.open) state.openKeys.add(el.dataset.key);
+      else state.openKeys.delete(el.dataset.key);
+    }
+  },
+  true,
+);
+
 // Login handler
 loginForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -392,6 +462,7 @@ loginForm?.addEventListener('submit', async (e) => {
 // Logout handler
 document.querySelector('#admin-logout')?.addEventListener('click', async () => {
   await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' });
+  state.openKeys.clear();
   setLoggedIn(false);
   toast('Signed out.');
 });
@@ -422,14 +493,16 @@ tabInquiries?.addEventListener('click', () => {
 searchInput?.addEventListener('input', renderActiveTab);
 statusFilter?.addEventListener('change', renderActiveTab);
 
-// Table inline actions (status update, note save, delete)
-tableBody?.addEventListener('change', async (e) => {
+// Inline status update
+listWrap?.addEventListener('change', async (e) => {
   const target = e.target as HTMLElement;
   if (!(target instanceof HTMLSelectElement) || target.dataset.action !== 'status') return;
-  const tr = target.closest<HTMLTableRowElement>('tr[data-id]');
-  if (!tr) return;
-  const kind = tr.dataset.kind === 'inquiry' ? 'inquiries' : 'bookings';
-  const id = tr.dataset.id;
+  const item = target.closest<HTMLElement>('details.order-item[data-id]');
+  if (!item) return;
+  const kind = item.dataset.kind === 'inquiry' ? 'inquiries' : 'bookings';
+  const id = item.dataset.id;
+  if (item.dataset.key) state.openKeys.add(item.dataset.key);
+
   const res = await fetch(`/api/admin/${kind}/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -444,16 +517,17 @@ tableBody?.addEventListener('change', async (e) => {
   }
 });
 
-tableBody?.addEventListener('click', async (e) => {
+// Inline save note & delete
+listWrap?.addEventListener('click', async (e) => {
   const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');
   if (!btn) return;
-  const tr = btn.closest<HTMLTableRowElement>('tr[data-id]');
-  if (!tr) return;
-  const kind = tr.dataset.kind === 'inquiry' ? 'inquiries' : 'bookings';
-  const id = tr.dataset.id;
+  const item = btn.closest<HTMLElement>('details.order-item[data-id]');
+  if (!item) return;
+  const kind = item.dataset.kind === 'inquiry' ? 'inquiries' : 'bookings';
+  const id = item.dataset.id;
 
   if (btn.dataset.action === 'save-note') {
-    const noteEl = tr.querySelector<HTMLInputElement>('input[data-action="note"]');
+    const noteEl = item.querySelector<HTMLInputElement>('input[data-action="note"]');
     const res = await fetch(`/api/admin/${kind}/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -464,6 +538,7 @@ tableBody?.addEventListener('click', async (e) => {
     else toast('Could not save note.', true);
   } else if (btn.dataset.action === 'delete') {
     if (!confirm('Delete this record permanently?')) return;
+    if (item.dataset.key) state.openKeys.delete(item.dataset.key);
     const res = await fetch(`/api/admin/${kind}/${id}`, {
       method: 'DELETE',
       credentials: 'same-origin',

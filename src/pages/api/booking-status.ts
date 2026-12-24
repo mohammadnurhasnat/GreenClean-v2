@@ -10,6 +10,8 @@ import {
 
 export const prerender = false;
 
+const ACTIVE_STATUSES = new Set(['pending', 'confirmed', 'assigned', 'in_progress']);
+
 interface BookingRow {
   reference_code: string;
   status: string;
@@ -19,6 +21,7 @@ interface BookingRow {
   visit_date: string;
   time_slot: string;
   frequency: string;
+  flat_size: string | null;
   package_name: string | null;
   promo_code: string | null;
   estimated_total: number | null;
@@ -38,7 +41,7 @@ export const GET: APIRoute = async ({ request, url }) => {
       );
     }
 
-    const ref = (url.searchParams.get('ref') || '').trim().toUpperCase();
+    const ref = (url.searchParams.get('ref') || '').replace(/^#/, '').trim().toUpperCase();
     const rawPhone = (url.searchParams.get('phone') || '').trim();
     const phone = normalizeBdPhone(rawPhone);
 
@@ -47,7 +50,7 @@ export const GET: APIRoute = async ({ request, url }) => {
         {
           ok: false,
           error: 'missing_query',
-          message: 'Provide a booking reference (e.g. GC-XXXXXX) or mobile number.',
+          message: 'Please enter your mobile number (e.g. 017XXXXXXXX) or order ID (e.g. 1000).',
         },
         400,
       );
@@ -55,14 +58,22 @@ export const GET: APIRoute = async ({ request, url }) => {
 
     let rows: BookingRow[] = [];
 
+    // Order running/active bookings first, then completed/cancelled, newest first within each group.
+    const orderSql = `
+      ORDER BY
+        CASE WHEN status IN ('pending', 'confirmed', 'assigned', 'in_progress') THEN 0 ELSE 1 END ASC,
+        created_at DESC
+    `;
+
     if (ref && phone.length >= 10) {
       const res = await db
         .prepare(
           `SELECT reference_code, status, name, service, area, visit_date, time_slot,
-                  frequency, package_name, promo_code, estimated_total, created_at
+                  frequency, flat_size, package_name, promo_code, estimated_total, created_at
            FROM bookings
            WHERE reference_code = ?1 AND phone_normalized = ?2
-           ORDER BY created_at DESC LIMIT 5`,
+           ${orderSql}
+           LIMIT 50`,
         )
         .bind(ref, phone)
         .all<BookingRow>();
@@ -71,7 +82,7 @@ export const GET: APIRoute = async ({ request, url }) => {
       const res = await db
         .prepare(
           `SELECT reference_code, status, name, service, area, visit_date, time_slot,
-                  frequency, package_name, promo_code, estimated_total, created_at
+                  frequency, flat_size, package_name, promo_code, estimated_total, created_at
            FROM bookings
            WHERE reference_code = ?1
            LIMIT 1`,
@@ -83,10 +94,11 @@ export const GET: APIRoute = async ({ request, url }) => {
       const res = await db
         .prepare(
           `SELECT reference_code, status, name, service, area, visit_date, time_slot,
-                  frequency, package_name, promo_code, estimated_total, created_at
+                  frequency, flat_size, package_name, promo_code, estimated_total, created_at
            FROM bookings
            WHERE phone_normalized = ?1
-           ORDER BY created_at DESC LIMIT 5`,
+           ${orderSql}
+           LIMIT 50`,
         )
         .bind(phone)
         .all<BookingRow>();
@@ -96,19 +108,24 @@ export const GET: APIRoute = async ({ request, url }) => {
     const bookings = rows.map((r) => ({
       referenceCode: r.reference_code,
       status: r.status,
+      isActive: ACTIVE_STATUSES.has(r.status),
       customer: maskName(r.name),
       service: r.service,
       area: r.area,
       visitDate: r.visit_date,
       timeSlot: r.time_slot,
       frequency: r.frequency,
+      flatSize: r.flat_size,
       packageName: r.package_name,
       promoCode: r.promo_code,
       estimatedTotal: r.estimated_total,
       createdAt: r.created_at,
     }));
 
-    return jsonResponse({ ok: true, bookings }, 200);
+    const activeCount = bookings.filter((b) => b.isActive).length;
+    const pastCount = bookings.length - activeCount;
+
+    return jsonResponse({ ok: true, activeCount, pastCount, bookings }, 200);
   } catch (err) {
     console.error(
       JSON.stringify({

@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ServiceCatalog from '../../components/ServiceCatalog.astro';
+import { SITE } from '../../config/site';
+import { buildExtraSchema, getPageByPath } from '../../data/pages';
+
+const page = getPageByPath('/bn/services');
+if (!page) {
+  throw new Error('Bangla services page (/bn/services) missing from src/data/pages.json');
+}
+const extraSchema = buildExtraSchema(page, SITE.siteUrl);
+
+const svcMarker = '<section><div class="wrap"><h2>সব সার্ভিস</h2>';
+const ctaMarker = '<section class="cta">';
+const svcIdx = page.main.indexOf(svcMarker);
+const ctaIdx = page.main.indexOf(ctaMarker);
+const beforeCatalog = svcIdx >= 0 ? page.main.slice(0, svcIdx) : '';
+const afterCatalog = ctaIdx >= 0 ? page.main.slice(ctaIdx) : '';
+---
+
+<BaseLayout
+  lang={page.lang}
+  path={page.path}
+  title={page.title}
+  description={page.description}
+  extraSchema={extraSchema}
+  hasTurnstile={page.hasTurnstile}
+>
+  <Fragment set:html={beforeCatalog} />
+  <ServiceCatalog lang="bn" heading="সব সার্ভিস" />
+  <Fragment set:html={afterCatalog} />
+</BaseLayout>

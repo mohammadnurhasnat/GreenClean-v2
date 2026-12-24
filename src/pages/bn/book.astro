@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { buildServiceSelectHtml } from '../../config/services';
+import { buildExtraSchema, getPageByPath } from '../../data/pages';
+
+const page = getPageByPath('/bn/book');
+if (!page) {
+  throw new Error('Bangla booking page (/bn/book) missing from src/data/pages.json');
+}
+const extraSchema = buildExtraSchema(page, SITE.siteUrl);
+const enhancedMain = page.main.replace(
+  /<select name="service" required>[\s\S]*?<\/select>/i,
+  buildServiceSelectHtml('bn'),
+);
+---
+
+<BaseLayout
+  lang={page.lang}
+  path={page.path}
+  title={page.title}
+  description={page.description}
+  extraSchema={extraSchema}
+  hasTurnstile={page.hasTurnstile}
+>
+  <Fragment set:html={enhancedMain} />
+</BaseLayout>

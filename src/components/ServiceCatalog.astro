@@ -1,0 +1,81 @@
+---
+import { SERVICE_CATEGORIES, TOTAL_SERVICE_COUNT } from '../config/services';
+import { formatBdt } from '../config/pricing';
+
+interface Props {
+  lang: 'en' | 'bn';
+  heading?: string;
+}
+
+const { lang, heading } = Astro.props;
+const isBn = lang === 'bn';
+const prefix = isBn ? '/bn' : '';
+const bnNum = (n: number) =>
+  isBn ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]) : String(n);
+const defaultHeading = isBn ? 'আমাদের সার্ভিসসমূহ' : 'Our Services';
+const callLabel = isBn ? 'দামের জন্য কল' : 'Call for price';
+const bookLabel = isBn ? 'বুক করুন' : 'Book now';
+const allLabel = isBn ? `সব সার্ভিস (${bnNum(TOTAL_SERVICE_COUNT)})` : `All (${TOTAL_SERVICE_COUNT})`;
+---
+
+<section class="catalog-section" id="services" data-service-catalog>
+  <div class="wrap">
+    <div class="catalog-head">
+      <h2>{heading || defaultHeading}</h2>
+      <p class="muted catalog-sub">
+        {isBn
+          ? `${bnNum(SERVICE_CATEGORIES.length)}টি ক্যাটাগরিতে মোট ${bnNum(TOTAL_SERVICE_COUNT)}টি প্রফেশনাল ক্লিনিং সার্ভিস। ক্যাটাগরি বেছে সহজেই খুঁজুন।`
+          : `${TOTAL_SERVICE_COUNT} professional cleaning services across ${SERVICE_CATEGORIES.length} categories. Filter by category or book directly.`}
+      </p>
+    </div>
+
+    <div class="cat-tabs" role="tablist" aria-label={isBn ? 'সার্ভিস ক্যাটাগরি' : 'Service categories'}>
+      <button type="button" class="cat-tab" data-cat-filter="all" role="tab" aria-selected="true">
+        {allLabel}
+      </button>
+      {SERVICE_CATEGORIES.map((cat) => (
+        <button
+          type="button"
+          class="cat-tab"
+          data-cat-filter={cat.id}
+          role="tab"
+          aria-selected="false"
+        >
+          {isBn ? cat.shortBn : cat.shortEn} <span>{bnNum(cat.items.length)}</span>
+        </button>
+      ))}
+    </div>
+
+    {SERVICE_CATEGORIES.map((cat) => (
+      <div class="cat-group" data-cat-group={cat.id}>
+        <h3 class="svcg">
+          <span>{isBn ? cat.titleBn : cat.titleEn}</span>
+          <small class="svcg-count">{bnNum(cat.items.length)}</small>
+        </h3>
+        <ul class="list svc">
+          {cat.items.map((item) => {
+            const bookHref = `${prefix}/book?service=${encodeURIComponent(item.slug)}`;
+            const titleHref = item.detailPath ? `${prefix}${item.detailPath}` : bookHref;
+            const priceText = item.priceFrom
+              ? `${formatBdt(item.priceFrom, lang)}+`
+              : callLabel;
+            return (
+              <li>
+                <h3>
+                  <a href={titleHref}>{isBn ? item.nameBn : item.nameEn}</a>
+                </h3>
+                <p>{isBn ? item.descBn : item.descEn}</p>
+                <div class="ft">
+                  <span>{priceText}</span>
+                  <a class="btn" href={bookHref}>
+                    {bookLabel}
+                  </a>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ))}
+  </div>
+</section>

@@ -4,9 +4,17 @@ import { SITE } from '../config/site';
 import { ALL_PAGES, buildExtraSchema, type PageEntry } from '../data/pages';
 
 export function getStaticPaths() {
-  return ALL_PAGES.filter(
-    (p) => p.path !== '/' && p.path !== '/bn' && p.path !== '/404' && p.path !== '/bn/404',
-  ).map((page) => ({
+  const excluded = new Set([
+    '/',
+    '/bn',
+    '/404',
+    '/bn/404',
+    '/services',
+    '/bn/services',
+    '/book',
+    '/bn/book',
+  ]);
+  return ALL_PAGES.filter((p) => !excluded.has(p.path)).map((page) => ({
     params: { slug: page.path.replace(/^\//, '') },
     props: { page },
   }));

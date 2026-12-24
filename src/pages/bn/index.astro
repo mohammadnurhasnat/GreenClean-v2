@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import ServiceCatalog from '../../components/ServiceCatalog.astro';
 import LiveOrderTracker from '../../components/LiveOrderTracker.astro';
 import { SITE } from '../../config/site';
 import { buildExtraSchema, getPageByPath } from '../../data/pages';
@@ -10,11 +11,17 @@ if (!page) {
 }
 const extraSchema = buildExtraSchema(page, SITE.siteUrl);
 
-// Insert the Live Order Tracker section right after the "আমাদের সার্ভিসসমূহ" section
-const marker = '<section class="mist"><div class="wrap"><h2>বুকিং যেভাবে হয়</h2>';
-const splitIdx = page.main.indexOf(marker);
-const beforeTracker = splitIdx >= 0 ? page.main.slice(0, splitIdx) : page.main;
-const afterTracker = splitIdx >= 0 ? page.main.slice(splitIdx) : '';
+// Replace the legacy services section with the new 7-category ServiceCatalog and place LiveOrderTracker right below it
+const svcMarker = '<section><div class="wrap"><h2>আমাদের সার্ভিসসমূহ</h2>';
+const stepsMarker = '<section class="mist"><div class="wrap"><h2>বুকিং যেভাবে হয়</h2>';
+const svcIdx = page.main.indexOf(svcMarker);
+const stepsIdx = page.main.indexOf(stepsMarker);
+const heroHtml = `<h1 class="bt-head bt-pattern"><span class="bt-fixed">প্রিমিয়াম</span><span class="bt-accent">বাসা ও অফিস</span><span class="bt-fixed">ক্লিনিং সার্ভিস ঢাকায়</span></h1>`;
+const beforeServices = (svcIdx >= 0 ? page.main.slice(0, svcIdx) : page.main).replace(
+  /<h1 class="bt-head">[\s\S]*?<\/h1>/i,
+  heroHtml,
+);
+const afterTracker = stepsIdx >= 0 ? page.main.slice(stepsIdx) : '';
 ---
 
 <BaseLayout
@@ -25,7 +32,8 @@ const afterTracker = splitIdx >= 0 ? page.main.slice(splitIdx) : '';
   extraSchema={extraSchema}
   hasTurnstile={page.hasTurnstile}
 >
-  <Fragment set:html={beforeTracker} />
+  <Fragment set:html={beforeServices} />
+  <ServiceCatalog lang="bn" />
   <section class="track-home-section" id="track-order">
     <div class="wrap">
       <LiveOrderTracker lang="bn" fullPageLink={true} />

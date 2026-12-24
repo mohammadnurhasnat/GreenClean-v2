@@ -824,19 +824,19 @@ document.querySelectorAll<HTMLElement>('[data-live-tracker]').forEach((root) => 
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   const isBn = document.body.dataset.lang === 'bn';
-  const primaryText = accent.textContent?.trim() || (isBn ? 'বাসা ও অফিসের জন্য' : 'for homes and offices');
+  const primaryText = accent.textContent?.trim() || (isBn ? 'বাসা ও অফিস' : 'HOME AND OFFICE');
   const phrases = isBn
     ? [
         primaryText,
-        'ফ্ল্যাট ও ডুপ্লেক্সের জন্য',
-        'রেস্টুরেন্ট ও দোকানের জন্য',
-        'ক্লিনিক ও স্কুলের জন্য',
+        'ফ্ল্যাট ও ডুপ্লেক্স',
+        'দোকান ও ক্যাফে',
+        'ক্লিনিক ও স্কুল',
       ]
     : [
         primaryText,
-        'for flats and duplexes',
-        'for shops and cafes',
-        'for clinics and schools',
+        'FLATS AND DUPLEXES',
+        'SHOPS AND CAFES',
+        'CLINICS AND SCHOOLS',
       ];
 
   // Deduplicate in case SSR text matches a later phrase
@@ -894,3 +894,36 @@ document.querySelectorAll<HTMLElement>('[data-live-tracker]').forEach((root) => 
 
   start();
 })();
+
+// ===== 11. Service Catalog Category Filter Tabs =====
+document.querySelectorAll<HTMLElement>('[data-service-catalog]').forEach((catalog) => {
+  const tabs = Array.from(catalog.querySelectorAll<HTMLButtonElement>('[data-cat-filter]'));
+  const groups = Array.from(catalog.querySelectorAll<HTMLElement>('[data-cat-group]'));
+  if (!tabs.length || !groups.length) return;
+
+  const selectCategory = (catId: string, activeTab?: HTMLButtonElement) => {
+    for (const tab of tabs) {
+      const selected = tab.dataset.catFilter === catId;
+      tab.setAttribute('aria-selected', String(selected));
+    }
+    for (const grp of groups) {
+      const show = catId === 'all' || grp.dataset.catGroup === catId;
+      grp.hidden = !show;
+    }
+    activeTab?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  };
+
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => {
+      const catId = tab.dataset.catFilter || 'all';
+      selectCategory(catId, tab);
+    });
+  }
+
+  // Optional ?cat=<id> deep-link support
+  const paramCat = new URLSearchParams(location.search).get('cat');
+  if (paramCat) {
+    const match = tabs.find((t) => t.dataset.catFilter === paramCat);
+    if (match) selectCategory(paramCat, match);
+  }
+});

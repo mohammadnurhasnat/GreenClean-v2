@@ -826,8 +826,18 @@ document.querySelectorAll<HTMLElement>('[data-live-tracker]').forEach((root) => 
   const isBn = document.body.dataset.lang === 'bn';
   const primaryText = accent.textContent?.trim() || (isBn ? 'বাসা ও অফিসের জন্য' : 'for homes and offices');
   const phrases = isBn
-    ? [primaryText, 'ডিপ ক্লিনিংয়ের জন্য', 'কিচেন ও ওয়াশরুমের জন্য', 'সোফা ও কার্পেটের জন্য']
-    : [primaryText, 'for deep cleaning', 'for kitchens & washrooms', 'for sofas & carpets'];
+    ? [
+        primaryText,
+        'ফ্ল্যাট ও ডুপ্লেক্সের জন্য',
+        'রেস্টুরেন্ট ও দোকানের জন্য',
+        'ক্লিনিক ও স্কুলের জন্য',
+      ]
+    : [
+        primaryText,
+        'for flats and duplexes',
+        'for shops and cafes',
+        'for clinics and schools',
+      ];
 
   // Deduplicate in case SSR text matches a later phrase
   const uniquePhrases = Array.from(new Set(phrases));

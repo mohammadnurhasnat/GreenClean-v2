@@ -244,9 +244,19 @@ function updateNavBadges() {
       bi.className = `crm-nav-badge${s.newInquiries > 0 ? ' hot' : ''}`;
     }
     if (bc) bc.textContent = String(s.totalCustomers);
+    const tbo = document.getElementById('tab-badge-orders');
+    if (tbo) {
+      tbo.textContent = String(running);
+      tbo.hidden = running <= 0;
+    }
   }
   document.querySelectorAll<HTMLButtonElement>('.crm-nav-btn').forEach((btn) => {
     btn.setAttribute('aria-selected', String(btn.dataset.view === state.view));
+  });
+  document.querySelectorAll<HTMLButtonElement>('.crm-tab-btn').forEach((btn) => {
+    const v = btn.dataset.view;
+    const active = v === state.view || (v === 'orders' && state.view === 'inquiries');
+    btn.setAttribute('aria-selected', String(active));
   });
 }
 
@@ -355,16 +365,49 @@ function renderOverview(): string {
       </div>
     </div>
 
+    <div class="crm-mobile-hero" aria-label="Selected period revenue summary">
+      <div class="mh-top">
+        <span class="mh-label">${pLabels[state.period]} · Order Value</span>
+        <span class="mh-chip">${p.orderCount} ${p.orderCount === 1 ? 'order' : 'orders'}</span>
+      </div>
+      <div class="mh-total">${bdt(p.totalOrderValue)}</div>
+      <div class="mh-row">
+        <div>
+          <small>Completed Income</small>
+          <strong>${bdt(p.completedIncome)}</strong>
+        </div>
+        <div>
+          <small>Pending Pipeline</small>
+          <strong>${bdt(p.pendingValue)}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="crm-mobile-stats">
+      <div class="ms-tile">
+        <strong>${ov.stats.pendingBookings + ov.stats.activeBookings}</strong>
+        <span>Running</span>
+      </div>
+      <div class="ms-tile">
+        <strong>${p.completedCount}</strong>
+        <span>Completed</span>
+      </div>
+      <div class="ms-tile">
+        <strong>${ov.stats.totalCustomers}</strong>
+        <span>Clients</span>
+      </div>
+    </div>
+
     <div class="kpi-grid">
       <div class="kpi-card ok">
         <span>Completed Income (${pLabels[state.period]})</span>
         <strong>${bdt(p.completedIncome)}</strong>
-        <small>${p.completedCount} completed orders</small>
+        <small>${p.completedCount} completed ${p.completedCount === 1 ? 'order' : 'orders'}</small>
       </div>
       <div class="kpi-card">
         <span>Total Order Value</span>
         <strong>${bdt(p.totalOrderValue)}</strong>
-        <small>${p.orderCount} orders (${p.cancelledCount} cancelled)</small>
+        <small>${p.orderCount} ${p.orderCount === 1 ? 'order' : 'orders'} (${p.cancelledCount} cancelled)</small>
       </div>
       <div class="kpi-card accent">
         <span>Pending Pipeline</span>
@@ -480,6 +523,10 @@ function renderOrdersView(): string {
   const statuses = ['', 'pending', 'confirmed', 'assigned', 'in_progress', 'completed', 'cancelled'];
 
   return `
+    <div class="crm-seg-switch" role="tablist" aria-label="Orders or Inquiries">
+      <button type="button" data-jump-view="orders" aria-pressed="true">Orders (${ov.bookings.length})</button>
+      <button type="button" data-jump-view="inquiries" aria-pressed="false">Inquiries (${ov.inquiries.length})</button>
+    </div>
     <div class="crm-view-head">
       <div>
         <h1>Orders (${rows.length})</h1>
@@ -584,6 +631,10 @@ function renderInquiriesView(): string {
   const handled = rows.filter((i) => i.status !== 'new');
 
   return `
+    <div class="crm-seg-switch" role="tablist" aria-label="Orders or Inquiries">
+      <button type="button" data-jump-view="orders" aria-pressed="false">Orders (${ov.bookings.length})</button>
+      <button type="button" data-jump-view="inquiries" aria-pressed="true">Inquiries (${ov.inquiries.length})</button>
+    </div>
     <div class="crm-view-head">
       <div>
         <h1>Inquiries (${rows.length})</h1>
@@ -937,13 +988,14 @@ async function loadOverview(alsoAnalytics = false) {
   }
 }
 
-// Sidebar navigation
-document.querySelectorAll<HTMLButtonElement>('.crm-nav-btn').forEach((btn) => {
+// Sidebar & mobile bottom tab navigation
+document.querySelectorAll<HTMLButtonElement>('.crm-nav-btn, .crm-tab-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const view = btn.dataset.view as ViewId;
     if (!view) return;
     state.view = view;
     render();
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     if ((view === 'analytics' || view === 'journeys') && !state.analytics) {
       loadAnalytics();
     }
@@ -1178,6 +1230,38 @@ document.querySelector('#admin-export')?.addEventListener('click', () => {
   a.click();
   URL.revokeObjectURL(a.href);
   toast(`Exported ${exportKind} CSV.`);
+});
+
+// Mobile compact header & overflow menu
+const moreBtn = document.getElementById('admin-more-btn') as HTMLButtonElement | null;
+const moreMenu = document.getElementById('admin-more-menu');
+const closeMoreMenu = () => {
+  if (!moreBtn || !moreMenu) return;
+  moreMenu.hidden = true;
+  moreBtn.setAttribute('aria-expanded', 'false');
+};
+moreBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!moreMenu) return;
+  const open = moreMenu.hidden;
+  moreMenu.hidden = !open;
+  moreBtn.setAttribute('aria-expanded', String(open));
+});
+document.addEventListener('click', (e) => {
+  if (!moreMenu || moreMenu.hidden) return;
+  if (!(e.target as HTMLElement).closest('.admin-more-wrap')) closeMoreMenu();
+});
+document.getElementById('admin-refresh-m')?.addEventListener('click', async () => {
+  await loadOverview(true);
+  toast('Refreshed.');
+});
+document.getElementById('admin-export-m')?.addEventListener('click', () => {
+  closeMoreMenu();
+  document.getElementById('admin-export')?.click();
+});
+document.getElementById('admin-logout-m')?.addEventListener('click', () => {
+  closeMoreMenu();
+  document.getElementById('admin-logout')?.click();
 });
 
 // Boot

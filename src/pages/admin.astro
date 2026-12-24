@@ -24,10 +24,27 @@ export const prerender = true;
           <small>CRM</small>
         </a>
         <div id="admin-header-actions" class="admin-header-actions" hidden>
-          <a class="btn ghost" href="/" target="_blank" rel="noopener noreferrer">View site</a>
-          <button type="button" id="admin-export" class="btn ghost">Export CSV</button>
-          <button type="button" id="admin-refresh" class="btn ghost">Refresh</button>
-          <button type="button" id="admin-logout" class="btn">Sign out</button>
+          <div class="admin-header-desktop">
+            <a class="btn ghost" href="/" target="_blank" rel="noopener noreferrer">View site</a>
+            <button type="button" id="admin-export" class="btn ghost">Export CSV</button>
+            <button type="button" id="admin-refresh" class="btn ghost">Refresh</button>
+            <button type="button" id="admin-logout" class="btn">Sign out</button>
+          </div>
+          <div class="admin-header-mobile">
+            <button type="button" id="admin-refresh-m" class="admin-icon-btn" aria-label="Refresh data" title="Refresh">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+            </button>
+            <div class="admin-more-wrap">
+              <button type="button" id="admin-more-btn" class="admin-icon-btn" aria-expanded="false" aria-controls="admin-more-menu" aria-label="More actions">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></svg>
+              </button>
+              <div id="admin-more-menu" class="admin-more-menu" hidden>
+                <a href="/" target="_blank" rel="noopener noreferrer">View live site</a>
+                <button type="button" id="admin-export-m">Export CSV</button>
+                <button type="button" id="admin-logout-m" class="danger">Sign out</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </header>
@@ -105,6 +122,33 @@ export const prerender = true;
         </nav>
 
         <div class="crm-content" id="crm-view-root" aria-live="polite"></div>
+
+        <!-- Mobile Bottom App Tab Bar -->
+        <nav class="crm-bottom-nav" aria-label="Mobile CRM navigation">
+          <button type="button" class="crm-tab-btn" data-view="overview" aria-selected="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Home</span>
+          </button>
+          <button type="button" class="crm-tab-btn" data-view="orders" aria-selected="false">
+            <span class="crm-tab-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+              <em id="tab-badge-orders" class="crm-tab-dot" hidden>0</em>
+            </span>
+            <span>Orders</span>
+          </button>
+          <button type="button" class="crm-tab-btn" data-view="customers" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Clients</span>
+          </button>
+          <button type="button" class="crm-tab-btn" data-view="analytics" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg>
+            <span>Stats</span>
+          </button>
+          <button type="button" class="crm-tab-btn" data-view="journeys" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 9v6a3 3 0 0 0 3 3h6"/></svg>
+            <span>Paths</span>
+          </button>
+        </nav>
       </section>
     </main>
 

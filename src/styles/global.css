@@ -271,6 +271,24 @@ header.top .btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font-size: 0.92re
   display: flex;
 }
 .bt-head .bt-accent { color: var(--deep); text-wrap: balance; flex-basis: 100%; }
+.bt-head .bt-accent.is-rotating {
+  display: inline-grid;
+  flex-basis: 100%;
+  color: #e06500;
+  overflow: hidden;
+  padding: 0.08em 0 0.16em;
+  margin: -0.08em 0 -0.16em;
+}
+.bt-rot-phrase {
+  grid-area: 1 / 1;
+  display: block;
+  text-wrap: balance;
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
+  will-change: transform, opacity;
+}
+.bt-rot-phrase.is-active { opacity: 1; transform: translateY(0%); }
+.bt-rot-phrase.is-enter { opacity: 0; transform: translateY(85%); transition: none; }
+.bt-rot-phrase.is-exit { opacity: 0; transform: translateY(-85%); }
 .bt-sr {
   clip: rect(0 0 0 0);
   white-space: nowrap;

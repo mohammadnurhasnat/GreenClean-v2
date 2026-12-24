@@ -816,3 +816,71 @@ document.querySelectorAll<HTMLElement>('[data-live-tracker]').forEach((root) => 
     }
   }
 });
+
+// ===== 10. Hero Headline Smooth Slide-up Rotate =====
+(() => {
+  const accent = document.querySelector<HTMLElement>('.bt-head .bt-accent');
+  if (!accent) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const isBn = document.body.dataset.lang === 'bn';
+  const primaryText = accent.textContent?.trim() || (isBn ? 'বাসা ও অফিসের জন্য' : 'for homes and offices');
+  const phrases = isBn
+    ? [primaryText, 'ডিপ ক্লিনিংয়ের জন্য', 'কিচেন ও ওয়াশরুমের জন্য', 'সোফা ও কার্পেটের জন্য']
+    : [primaryText, 'for deep cleaning', 'for kitchens & washrooms', 'for sofas & carpets'];
+
+  // Deduplicate in case SSR text matches a later phrase
+  const uniquePhrases = Array.from(new Set(phrases));
+  if (uniquePhrases.length < 2) return;
+
+  accent.classList.add('is-rotating');
+  accent.textContent = '';
+
+  const sr = document.createElement('span');
+  sr.className = 'bt-sr';
+  sr.textContent = primaryText;
+  accent.appendChild(sr);
+
+  const nodes = uniquePhrases.map((text, idx) => {
+    const span = document.createElement('span');
+    span.className = `bt-rot-phrase ${idx === 0 ? 'is-active' : 'is-enter'}`;
+    span.setAttribute('aria-hidden', 'true');
+    span.textContent = text;
+    accent.appendChild(span);
+    return span;
+  });
+
+  let current = 0;
+  let timer: number | undefined;
+
+  const step = () => {
+    const prev = nodes[current];
+    const nextIdx = (current + 1) % nodes.length;
+    const next = nodes[nextIdx];
+
+    // Stage next phrase below without transition, then slide both smoothly upward
+    next.className = 'bt-rot-phrase is-enter';
+    void next.offsetWidth;
+    prev.className = 'bt-rot-phrase is-exit';
+    next.className = 'bt-rot-phrase is-active';
+    current = nextIdx;
+  };
+
+  const start = () => {
+    if (timer !== undefined) return;
+    timer = window.setInterval(step, 2800);
+  };
+  const stop = () => {
+    if (timer !== undefined) {
+      clearInterval(timer);
+      timer = undefined;
+    }
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') stop();
+    else start();
+  });
+
+  start();
+})();

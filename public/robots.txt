@@ -3,4 +3,4 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 
-Sitemap: https://green-clean-service.mohammadnurhasnat.workers.dev/sitemap-index.xml
+Sitemap: https://greenclean-v2.mohammadnurhasnat.workers.dev/sitemap-index.xml

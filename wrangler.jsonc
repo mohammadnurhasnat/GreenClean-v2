@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "green-clean-service",
+  "name": "greenclean-v2",
   "compatibility_date": "2026-12-24",
   "compatibility_flags": ["nodejs_compat"],
   "observability": {
@@ -28,9 +28,9 @@
   ],
   "vars": {
     "TURNSTILE_SITEKEY": "0x4AAAAAAG_MWkXIuOxB1arj",
-    "TURNSTILE_HOSTNAMES": "green-clean-service.mohammadnurhasnat.workers.dev",
+    "TURNSTILE_HOSTNAMES": "greenclean-v2.mohammadnurhasnat.workers.dev",
     "TURNSTILE_MODE": "enforce",
-    "PUBLIC_SITE_URL": "https://green-clean-service.mohammadnurhasnat.workers.dev",
+    "PUBLIC_SITE_URL": "https://greenclean-v2.mohammadnurhasnat.workers.dev",
     "PUBLIC_FACEBOOK_URL": "",
     "PUBLIC_CONTACT_EMAIL": ""
   }

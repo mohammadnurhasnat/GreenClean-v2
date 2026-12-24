@@ -284,9 +284,22 @@
 
   .admin-toolbar { flex-direction: column; align-items: stretch; }
   .admin-tabs { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
-  .admin-filters { width: 100%; margin-left: 0; flex-direction: column; }
+  .admin-filters {
+    width: 100%;
+    margin-left: 0;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+  }
   .admin-filters input,
-  .admin-filters select { width: 100%; max-width: none; min-width: 0; flex: 1 1 auto; }
+  .admin-filters select {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    flex: 0 0 auto;
+    min-height: 2.6rem;
+    height: auto;
+  }
 
   .admin-table-wrap {
     background: transparent;

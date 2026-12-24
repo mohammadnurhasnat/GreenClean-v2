@@ -5,7 +5,7 @@ import { ALL_PAGES, buildExtraSchema, type PageEntry } from '../data/pages';
 
 export function getStaticPaths() {
   return ALL_PAGES.filter(
-    (p) => p.path !== '/' && p.path !== '/404' && p.path !== '/bn/404',
+    (p) => p.path !== '/' && p.path !== '/bn' && p.path !== '/404' && p.path !== '/bn/404',
   ).map((page) => ({
     params: { slug: page.path.replace(/^\//, '') },
     props: { page },

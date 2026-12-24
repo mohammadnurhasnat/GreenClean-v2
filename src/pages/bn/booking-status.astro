@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import LiveOrderTracker from '../../components/LiveOrderTracker.astro';
 import { SITE } from '../../config/site';
 ---
 
@@ -7,45 +8,18 @@ import { SITE } from '../../config/site';
   lang="bn"
   path="/bn/booking-status"
   title="অর্ডার ট্র্যাক করুন | GreenClean"
-  description="আপনার মোবাইল নম্বর লিখে চলমান এবং পূর্ববর্তী সব Green Clean Service বুকিং সিরিয়াল অনুযায়ী দেখুন।"
+  description="আপনার মোবাইল নম্বর অথবা ৪ সংখ্যার অর্ডার আইডি লিখলেই চলমান এবং পূর্ববর্তী সব Green Clean Service বুকিং লাইভ দেখতে পাবেন।"
 >
   <p class="wrap crumbs"><a href="/bn">হোম</a> / <a href="/bn/booking-status">অর্ডার ট্র্যাক করুন</a></p>
   <section>
     <div class="wrap track-wrap">
-      <h1>অর্ডার ট্র্যাক করুন</h1>
-      <p>
-        যে <strong>মোবাইল নম্বর</strong> দিয়ে বুকিং করেছেন সেটি লিখে সার্চ দিলেই আপনার চলমান (রানিং) ও আগের সব বুকিং সিরিয়াল অনুযায়ী দেখাবে।
-      </p>
-      <search>
-        <form id="status-lookup-form" class="track-card stack" method="get" action="/bn/booking-status">
-          <label for="status-phone">
-            মোবাইল নম্বর
-            <input
-              id="status-phone"
-              name="phone"
-              type="tel"
-              inputmode="tel"
-              placeholder="017XXXXXXXX"
-              autocomplete="tel"
-            />
-          </label>
-          <label for="status-ref">
-            অর্ডার আইডি <span class="muted" style="font-weight:400">(ঐচ্ছিক)</span>
-            <input
-              id="status-ref"
-              name="ref"
-              inputmode="numeric"
-              maxlength="20"
-              placeholder="যেমন: 1000"
-              autocomplete="off"
-              spellcheck="false"
-            />
-          </label>
-          <button type="submit" class="btn">আমার অর্ডার দেখুন</button>
-        </form>
-      </search>
-      <div id="status-results" aria-live="polite" style="margin-top:1.4rem"></div>
-      <p class="muted" style="margin-top:1.8rem">
+      <LiveOrderTracker
+        lang="bn"
+        heading="অর্ডার ট্র্যাক করুন"
+        subtitle="আপনার মোবাইল নম্বর (যেমন 017XXXXXXXX) লিখলেই চলমান (রানিং) ও আগের সব বুকিং সিরিয়াল অনুযায়ী লাইভ দেখাবে—অথবা ৪ সংখ্যার অর্ডার আইডি (যেমন 1000) লিখুন।"
+        syncUrl={true}
+      />
+      <p class="muted" style="margin-top:2rem">
         সময় পরিবর্তন বা বাতিল করতে <a href={`tel:${SITE.phone}`}>{SITE.phone}</a> নম্বরে কল করুন অথবা{' '}
         <a href={SITE.whatsappUrl}>WhatsApp করুন</a>। বিস্তারিত দেখুন আমাদের{' '}
         <a href="/bn/cancellation">বাতিল ও পরিবর্তন নীতিতে</a>।

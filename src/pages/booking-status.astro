@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import LiveOrderTracker from '../components/LiveOrderTracker.astro';
 import { SITE } from '../config/site';
 ---
 
@@ -7,45 +8,18 @@ import { SITE } from '../config/site';
   lang="en"
   path="/booking-status"
   title="Track Your Orders | GreenClean"
-  description="Enter your mobile number to view all running and past Green Clean Service bookings in order."
+  description="Type your mobile number or 4-digit Order ID to view all running and past Green Clean Service bookings live."
 >
   <p class="wrap crumbs"><a href="/">Home</a> / <a href="/booking-status">Track Order</a></p>
   <section>
     <div class="wrap track-wrap">
-      <h1>Track your orders</h1>
-      <p>
-        Enter the <strong>mobile number</strong> you booked with to see all your running and previous bookings in order.
-      </p>
-      <search>
-        <form id="status-lookup-form" class="track-card stack" method="get" action="/booking-status">
-          <label for="status-phone">
-            Mobile number
-            <input
-              id="status-phone"
-              name="phone"
-              type="tel"
-              inputmode="tel"
-              placeholder="017XXXXXXXX"
-              autocomplete="tel"
-            />
-          </label>
-          <label for="status-ref">
-            Order ID <span class="muted" style="font-weight:400">(optional)</span>
-            <input
-              id="status-ref"
-              name="ref"
-              inputmode="numeric"
-              maxlength="20"
-              placeholder="e.g. 1000"
-              autocomplete="off"
-              spellcheck="false"
-            />
-          </label>
-          <button type="submit" class="btn">Find my orders</button>
-        </form>
-      </search>
-      <div id="status-results" aria-live="polite" style="margin-top:1.4rem"></div>
-      <p class="muted" style="margin-top:1.8rem">
+      <LiveOrderTracker
+        lang="en"
+        heading="Track your orders"
+        subtitle="Type your mobile number (e.g. 017XXXXXXXX) to see all running and previous bookings live in serial order, or enter a 4-digit Order ID (e.g. 1000)."
+        syncUrl={true}
+      />
+      <p class="muted" style="margin-top:2rem">
         Need to reschedule or cancel? Call <a href={`tel:${SITE.phone}`}>{SITE.phone}</a> or{' '}
         <a href={SITE.whatsappUrl}>message us on WhatsApp</a>. See our{' '}
         <a href="/cancellation">cancellation policy</a>.

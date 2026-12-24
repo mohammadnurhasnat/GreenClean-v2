@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import LiveOrderTracker from '../components/LiveOrderTracker.astro';
 import { SITE } from '../config/site';
 import { buildExtraSchema, getPageByPath } from '../data/pages';
 
@@ -8,6 +9,12 @@ if (!page) {
   throw new Error('Home page (/) missing from src/data/pages.json');
 }
 const extraSchema = buildExtraSchema(page, SITE.siteUrl);
+
+// Insert the Live Order Tracker section right after the "Our Services" section
+const marker = '<section class="mist"><div class="wrap"><h2>How a booking goes</h2>';
+const splitIdx = page.main.indexOf(marker);
+const beforeTracker = splitIdx >= 0 ? page.main.slice(0, splitIdx) : page.main;
+const afterTracker = splitIdx >= 0 ? page.main.slice(splitIdx) : '';
 ---
 
 <BaseLayout
@@ -18,5 +25,11 @@ const extraSchema = buildExtraSchema(page, SITE.siteUrl);
   extraSchema={extraSchema}
   hasTurnstile={page.hasTurnstile}
 >
-  <Fragment set:html={page.main} />
+  <Fragment set:html={beforeTracker} />
+  <section class="track-home-section" id="track-order">
+    <div class="wrap">
+      <LiveOrderTracker lang="en" fullPageLink={true} />
+    </div>
+  </section>
+  <Fragment set:html={afterTracker} />
 </BaseLayout>

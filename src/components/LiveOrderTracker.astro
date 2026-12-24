@@ -1,0 +1,82 @@
+---
+import type { Lang } from '../config/site';
+
+interface Props {
+  lang: Lang;
+  heading?: string;
+  subtitle?: string;
+  syncUrl?: boolean;
+  fullPageLink?: boolean;
+}
+
+const {
+  lang,
+  heading = lang === 'bn' ? 'আপনার অর্ডার বা বুকিং ট্র্যাক করুন' : 'Track your order or booking',
+  subtitle =
+    lang === 'bn'
+      ? 'মোবাইল নম্বর অথবা ৪ সংখ্যার অর্ডার আইডি লিখলেই সাথে সাথে লাইভ স্ট্যাটাস ও সব অর্ডারের তালিকা দেখাবে।'
+      : 'Start typing your mobile number or 4-digit Order ID to see live status and full order history instantly.',
+  syncUrl = false,
+  fullPageLink = false,
+} = Astro.props;
+
+const placeholder =
+  lang === 'bn'
+    ? 'মোবাইল নম্বর (017XXXXXXXX) বা অর্ডার আইডি (1000)...'
+    : 'Mobile number (017XXXXXXXX) or Order ID (1000)...';
+const pageHref = lang === 'bn' ? '/bn/booking-status' : '/booking-status';
+---
+
+<div
+  class="live-tracker"
+  data-live-tracker
+  data-lang={lang}
+  data-sync-url={syncUrl ? 'true' : 'false'}
+>
+  <div class="lt-head">
+    <h2>{heading}</h2>
+    <p>{subtitle}</p>
+  </div>
+
+  <search>
+    <form class="lt-bar" data-lt-form role="search" action={pageHref} method="get">
+      <span class="lt-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+      </span>
+      <input
+        type="search"
+        name="q"
+        data-lt-input
+        inputmode="text"
+        autocomplete="tel"
+        spellcheck="false"
+        placeholder={placeholder}
+        aria-label={lang === 'bn' ? 'মোবাইল নম্বর বা অর্ডার আইডি দিয়ে লাইভ সার্চ' : 'Live search by mobile number or Order ID'}
+      />
+      <span class="lt-spinner" data-lt-spinner hidden aria-hidden="true"></span>
+      <button
+        type="button"
+        class="lt-clear"
+        data-lt-clear
+        hidden
+        aria-label={lang === 'bn' ? 'সার্চ মুছুন' : 'Clear search'}
+      >
+        ×
+      </button>
+    </form>
+  </search>
+
+  <div class="lt-hints">
+    <span>{lang === 'bn' ? 'লাইভ সার্চ চালু আছে — লিখলেই ফলাফল আসবে' : 'Live search enabled — results appear as you type'}</span>
+    {fullPageLink && (
+      <a href={pageHref}>
+        {lang === 'bn' ? 'আলাদা ট্র্যাকিং পেজ খুলুন →' : 'Open full tracking page →'}
+      </a>
+    )}
+  </div>
+
+  <div class="lt-results" data-lt-results aria-live="polite"></div>
+</div>

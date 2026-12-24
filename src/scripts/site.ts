@@ -8,9 +8,11 @@ import {
   type OfficeFreq,
   type PackageId,
 } from '../config/pricing';
+import { initTracker } from './tracker';
 
 declare global {
   interface Window {
+    __gcTrack?: (type: 'pageview' | 'click' | 'scroll' | 'exit' | 'form_start' | 'booking_submit' | 'track_search', label?: string) => void;
     turnstile?: {
       render: (
         container: HTMLElement | string,
@@ -31,6 +33,7 @@ declare global {
 
 const lang: 'en' | 'bn' = document.body.dataset.lang === 'bn' ? 'bn' : 'en';
 const sitekey = document.body.dataset.turnstileSitekey || '1x00000000000000000000AA';
+initTracker();
 
 // ===== 1. Mobile Menu Drawer =====
 const menuBtn = document.querySelector<HTMLButtonElement>('#menu');
@@ -335,6 +338,7 @@ if (bookingForm) {
           ? `<strong>বুকিং সফলভাবে গ্রহণ করা হয়েছে!</strong><br>অর্ডার আইডি: <strong>#${ref}</strong>${est}<br>আমরা শীঘ্রই কল করে সময় ও দাম নিশ্চিত করব।${waBtn}`
           : `<strong>Booking received!</strong><br>Order ID: <strong>#${ref}</strong>${est}<br>We will call you shortly to confirm price and time.${waBtn}`,
       );
+      window.__gcTrack?.('booking_submit', `${payload.service || 'booking'} (#${ref})`);
       bookingForm.reset();
       resetTurnstile(bookingForm);
       if (quoteBox) quoteBox.hidden = true;
@@ -535,10 +539,18 @@ if (officeForm) {
   }
 }
 
-// ===== 9. Booking Status Lookup (/booking-status & /bn/booking-status) =====
-const statusForm = document.querySelector<HTMLFormElement>('#status-lookup-form');
-const statusResults = document.querySelector<HTMLElement>('#status-results');
-if (statusForm && statusResults) {
+// ===== 9. Live Order Tracking ([data-live-tracker] on /, /bn, /booking-status, /bn/booking-status) =====
+document.querySelectorAll<HTMLElement>('[data-live-tracker]').forEach((root) => {
+  const form = root.querySelector<HTMLFormElement>('[data-lt-form]');
+  const input = root.querySelector<HTMLInputElement>('[data-lt-input]');
+  const spinner = root.querySelector<HTMLElement>('[data-lt-spinner]');
+  const clearBtn = root.querySelector<HTMLButtonElement>('[data-lt-clear]');
+  const resultsEl = root.querySelector<HTMLElement>('[data-lt-results]');
+  if (!form || !input || !resultsEl) return;
+
+  const trackerLang: 'en' | 'bn' = root.dataset.lang === 'bn' ? 'bn' : lang;
+  const syncUrl = root.dataset.syncUrl === 'true';
+
   const statusLabels: Record<string, { en: string; bn: string }> = {
     pending: { en: 'Pending confirmation', bn: 'নিশ্চিতকরণের অপেক্ষায়' },
     confirmed: { en: 'Confirmed', bn: 'নিশ্চিত' },
@@ -549,7 +561,7 @@ if (statusForm && statusResults) {
   };
 
   const toBnNum = (n: number | string) =>
-    lang === 'bn' ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]) : String(n);
+    trackerLang === 'bn' ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]) : String(n);
 
   const esc = (s: string) =>
     s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] || c);
@@ -565,10 +577,10 @@ if (statusForm && statusResults) {
   const renderProgress = (status: string) => {
     const idx = stepOrder.indexOf(status);
     if (idx < 0 || status === 'cancelled') return '';
-    return `<div class="track-steps" aria-label="${lang === 'bn' ? 'অর্ডারের অগ্রগতি' : 'Order progress'}">${stepLabels
+    return `<div class="track-steps" aria-label="${trackerLang === 'bn' ? 'অর্ডারের অগ্রগতি' : 'Order progress'}">${stepLabels
       .map((s, i) => {
         const cls = i < idx ? 'done' : i === idx ? 'current' : '';
-        return `<span class="track-step ${cls}">${s[lang]}</span>`;
+        return `<span class="track-step ${cls}">${s[trackerLang]}</span>`;
       })
       .join('')}</div>`;
   };
@@ -590,14 +602,14 @@ if (statusForm && statusResults) {
   }
 
   const renderOrderCard = (b: TrackBooking, serial: number, isActive: boolean) => {
-    const stLabel = statusLabels[b.status]?.[lang] || b.status;
-    const bookHref = `${lang === 'bn' ? '/bn/book' : '/book'}?service=${encodeURIComponent(b.service)}&area=${encodeURIComponent(b.area)}${b.packageName ? `&package=${encodeURIComponent(b.packageName)}` : ''}${b.flatSize ? `&size=${encodeURIComponent(b.flatSize)}` : ''}`;
+    const stLabel = statusLabels[b.status]?.[trackerLang] || b.status;
+    const bookHref = `${trackerLang === 'bn' ? '/bn/book' : '/book'}?service=${encodeURIComponent(b.service)}&area=${encodeURIComponent(b.area)}${b.packageName ? `&package=${encodeURIComponent(b.packageName)}` : ''}${b.flatSize ? `&size=${encodeURIComponent(b.flatSize)}` : ''}`;
     const totalLine = b.estimatedTotal
-      ? `<p><strong>${lang === 'bn' ? 'আনুমানিক মূল্য:' : 'Estimate:'}</strong> ${formatBdt(b.estimatedTotal, lang)}${b.promoCode ? ` (${esc(b.promoCode)})` : ''}</p>`
+      ? `<p><strong>${trackerLang === 'bn' ? 'আনুমানিক মূল্য:' : 'Estimate:'}</strong> ${formatBdt(b.estimatedTotal, trackerLang)}${b.promoCode ? ` (${esc(b.promoCode)})` : ''}</p>`
       : '';
     const pkgText = b.packageName ? ` (${esc(b.packageName)})` : '';
     const createdStr = b.createdAt
-      ? new Date(b.createdAt).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', {
+      ? new Date(b.createdAt).toLocaleDateString(trackerLang === 'bn' ? 'bn-BD' : 'en-GB', {
           timeZone: 'Asia/Dhaka',
           day: '2-digit',
           month: 'short',
@@ -610,60 +622,123 @@ if (statusForm && statusResults) {
         <div class="track-order-head">
           <div class="track-order-id">
             <span class="track-serial">#${toBnNum(serial)}</span>
-            <strong>${/^\d+$/.test(b.referenceCode) ? (lang === 'bn' ? `অর্ডার #${esc(b.referenceCode)}` : `Order #${esc(b.referenceCode)}`) : esc(b.referenceCode)}</strong>
+            <strong>${/^\d+$/.test(b.referenceCode) ? (trackerLang === 'bn' ? `অর্ডার #${esc(b.referenceCode)}` : `Order #${esc(b.referenceCode)}`) : esc(b.referenceCode)}</strong>
           </div>
           <span class="status-badge" data-status="${esc(b.status)}">${esc(stLabel)}</span>
         </div>
         <div class="track-order-meta">
-          <p><strong>${lang === 'bn' ? 'সার্ভিস:' : 'Service:'}</strong> ${esc(b.service)}${pkgText}</p>
-          <p><strong>${lang === 'bn' ? 'এলাকা:' : 'Area:'}</strong> ${esc(b.area)}</p>
-          <p><strong>${lang === 'bn' ? 'তারিখ ও সময়:' : 'Schedule:'}</strong> ${esc(b.visitDate)} · ${esc(b.timeSlot)}</p>
+          <p><strong>${trackerLang === 'bn' ? 'সার্ভিস:' : 'Service:'}</strong> ${esc(b.service)}${pkgText}</p>
+          <p><strong>${trackerLang === 'bn' ? 'এলাকা:' : 'Area:'}</strong> ${esc(b.area)}</p>
+          <p><strong>${trackerLang === 'bn' ? 'তারিখ ও সময়:' : 'Schedule:'}</strong> ${esc(b.visitDate)} · ${esc(b.timeSlot)}</p>
           ${totalLine}
-          <p><strong>${lang === 'bn' ? 'গ্রাহক:' : 'Customer:'}</strong> ${esc(b.customer)}</p>
+          <p><strong>${trackerLang === 'bn' ? 'গ্রাহক:' : 'Customer:'}</strong> ${esc(b.customer)}</p>
         </div>
         ${isActive ? renderProgress(b.status) : ''}
         <div class="track-order-foot">
-          <span class="muted">${createdStr ? (lang === 'bn' ? `বুকিং: ${esc(createdStr)}` : `Booked: ${esc(createdStr)}`) : ''}</span>
-          ${!isActive ? `<a class="btn ghost" href="${bookHref}">${lang === 'bn' ? 'আবার বুক করুন' : 'Book again'}</a>` : ''}
+          <span class="muted">${createdStr ? (trackerLang === 'bn' ? `বুকিং: ${esc(createdStr)}` : `Booked: ${esc(createdStr)}`) : ''}</span>
+          ${!isActive ? `<a class="btn ghost" href="${bookHref}">${trackerLang === 'bn' ? 'আবার বুক করুন' : 'Book again'}</a>` : ''}
         </div>
       </article>`;
   };
 
-  const runLookup = async (ref: string, phone: string, pushUrl = false) => {
-    if (!ref && !phone) {
-      statusResults.innerHTML = `<div class="note bad" role="alert">${
-        lang === 'bn'
-          ? 'অনুগ্রহ করে আপনার মোবাইল নম্বর অথবা অর্ডার রেফারেন্স কোড লিখুন।'
-          : 'Please enter your mobile number or order reference code.'
-      }</div>`;
+  /** Determine whether a single smart input looks like a BD phone number or an Order ID. */
+  const classifyQuery = (raw: string): { ref: string; phone: string } | null => {
+    const cleaned = raw.trim();
+    if (!cleaned) return null;
+    const stripped = cleaned.replace(/^#/, '').trim();
+    const digits = stripped.replace(/\D+/g, '');
+
+    // Bangladeshi phone number (10+ digits starting with 01/1/880)
+    if (digits.length >= 10 && /^(880|01|1)/.test(digits)) {
+      return { phone: digits, ref: '' };
+    }
+    // 4-to-7 digit sequential Order ID (e.g. 1000, #1001)
+    if (/^\d{4,7}$/.test(stripped)) {
+      return { phone: '', ref: stripped };
+    }
+    // Legacy alphanumeric ref (e.g. GC-XXXXXX)
+    if (/^GC-[A-Z0-9]{4,}$/i.test(stripped)) {
+      return { phone: '', ref: stripped.toUpperCase() };
+    }
+    return null;
+  };
+
+  let debounceTimer: number | undefined;
+  let activeController: AbortController | null = null;
+  let lastQueryKey = '';
+
+  const setLoading = (yes: boolean) => {
+    if (spinner) spinner.hidden = !yes;
+  };
+
+  const runLiveLookup = async (rawValue: string, force = false) => {
+    const trimmed = rawValue.trim();
+    if (clearBtn) clearBtn.hidden = trimmed.length === 0;
+
+    if (!trimmed) {
+      activeController?.abort();
+      setLoading(false);
+      lastQueryKey = '';
+      resultsEl.innerHTML = '';
+      if (syncUrl && location.search) {
+        history.replaceState(null, '', location.pathname);
+      }
       return;
     }
 
-    const qs = new URLSearchParams();
-    if (phone) qs.set('phone', phone);
-    if (ref) qs.set('ref', ref);
-    if (pushUrl) {
-      history.replaceState(null, '', `${location.pathname}?${qs.toString()}`);
+    const q = classifyQuery(trimmed);
+    if (!q) {
+      activeController?.abort();
+      setLoading(false);
+      lastQueryKey = '';
+      if (force) {
+        resultsEl.innerHTML = `<div class="note" role="status">${
+          trackerLang === 'bn'
+            ? 'সঠিক মোবাইল নম্বর (যেমন 017XXXXXXXX) অথবা ৪ সংখ্যার অর্ডার আইডি (যেমন 1000) লিখুন।'
+            : 'Please type a valid mobile number (e.g. 017XXXXXXXX) or a 4-digit Order ID (e.g. 1000).'
+        }</div>`;
+      } else {
+        resultsEl.innerHTML = '';
+      }
+      return;
     }
 
-    statusResults.innerHTML = `<p class="muted">${lang === 'bn' ? 'আপনার অর্ডারগুলো খোঁজা হচ্ছে...' : 'Finding your orders...'}</p>`;
+    const queryKey = q.phone ? `phone=${q.phone}` : `ref=${q.ref}`;
+    if (!force && queryKey === lastQueryKey) return;
+    lastQueryKey = queryKey;
+
+    if (syncUrl) {
+      history.replaceState(null, '', `${location.pathname}?${queryKey}`);
+    }
+
+    activeController?.abort();
+    const controller = new AbortController();
+    activeController = controller;
+    setLoading(true);
+    window.__gcTrack?.('track_search', q.phone ? 'phone' : 'order_id');
+
     try {
-      const res = await fetch(`/api/booking-status?${qs.toString()}`);
+      const res = await fetch(`/api/booking-status?${queryKey}`, {
+        signal: controller.signal,
+      });
       const data = (await res.json()) as {
         ok: boolean;
         message?: string;
         bookings?: TrackBooking[];
       };
+      if (controller.signal.aborted) return;
+
       if (!res.ok || !data.ok) {
-        statusResults.innerHTML = `<div class="note bad" role="alert">${esc(data.message || (lang === 'bn' ? 'খুঁজে পাওয়া যায়নি।' : 'Lookup failed.'))}</div>`;
+        resultsEl.innerHTML = `<div class="note bad" role="alert">${esc(data.message || (trackerLang === 'bn' ? 'খুঁজে পাওয়া যায়নি।' : 'Lookup failed.'))}</div>`;
         return;
       }
+
       const rows = data.bookings || [];
       if (rows.length === 0) {
-        statusResults.innerHTML = `<div class="note" role="status">${
-          lang === 'bn'
-            ? 'এই মোবাইল নম্বর বা রেফারেন্সে কোনো বুকিং পাওয়া যায়নি। সাহায্যের জন্য +8801577464706-এ কল করুন।'
-            : 'No bookings found for that mobile number or reference. Call +8801577464706 for help.'
+        resultsEl.innerHTML = `<div class="note" role="status">${
+          trackerLang === 'bn'
+            ? 'এই মোবাইল নম্বর বা অর্ডার আইডিতে কোনো বুকিং পাওয়া যায়নি। সাহায্যের জন্য +8801577464706-এ কল করুন।'
+            : 'No bookings found for that mobile number or Order ID. Call +8801577464706 for help.'
         }</div>`;
         return;
       }
@@ -674,55 +749,70 @@ if (statusForm && statusResults) {
 
       const parts: string[] = [
         `<div class="track-summary-bar">
-          <span class="track-pill">${lang === 'bn' ? `মোট অর্ডার: ${toBnNum(rows.length)}` : `Total orders: ${rows.length}`}</span>
-          ${activeRows.length > 0 ? `<span class="track-pill active">${lang === 'bn' ? `রানিং: ${toBnNum(activeRows.length)}` : `Running: ${activeRows.length}`}</span>` : ''}
-          ${pastRows.length > 0 ? `<span class="track-pill">${lang === 'bn' ? `পূর্ববর্তী: ${toBnNum(pastRows.length)}` : `Previous: ${pastRows.length}`}</span>` : ''}
+          <span class="track-pill">${trackerLang === 'bn' ? `মোট অর্ডার: ${toBnNum(rows.length)}` : `Total orders: ${rows.length}`}</span>
+          ${activeRows.length > 0 ? `<span class="track-pill active">${trackerLang === 'bn' ? `রানিং: ${toBnNum(activeRows.length)}` : `Running: ${activeRows.length}`}</span>` : ''}
+          ${pastRows.length > 0 ? `<span class="track-pill">${trackerLang === 'bn' ? `পূর্ববর্তী: ${toBnNum(pastRows.length)}` : `Previous: ${pastRows.length}`}</span>` : ''}
         </div>`,
       ];
 
       if (activeRows.length > 0) {
         parts.push(
-          `<h2 class="track-group-head running">${lang === 'bn' ? `চলমান / রানিং বুকিং (${toBnNum(activeRows.length)})` : `Running bookings (${activeRows.length})`}</h2>`,
+          `<h3 class="track-group-head running">${trackerLang === 'bn' ? `চলমান / রানিং বুকিং (${toBnNum(activeRows.length)})` : `Running bookings (${activeRows.length})`}</h3>`,
         );
         parts.push(`<div class="track-order-list">${activeRows.map((b, i) => renderOrderCard(b, i + 1, true)).join('')}</div>`);
       }
 
       if (pastRows.length > 0) {
         parts.push(
-          `<h2 class="track-group-head">${lang === 'bn' ? `পূর্ববর্তী বুকিংসমূহ (${toBnNum(pastRows.length)})` : `Previous orders (${pastRows.length})`}</h2>`,
+          `<h3 class="track-group-head">${trackerLang === 'bn' ? `পূর্ববর্তী বুকিংসমূহ (${toBnNum(pastRows.length)})` : `Previous orders (${pastRows.length})`}</h3>`,
         );
         parts.push(`<div class="track-order-list">${pastRows.map((b, i) => renderOrderCard(b, i + 1, false)).join('')}</div>`);
       }
 
-      statusResults.innerHTML = parts.join('');
-    } catch {
-      statusResults.innerHTML = `<div class="note bad" role="alert">${
-        lang === 'bn'
+      resultsEl.innerHTML = parts.join('');
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      resultsEl.innerHTML = `<div class="note bad" role="alert">${
+        trackerLang === 'bn'
           ? 'স্ট্যাটাস চেক করা যাচ্ছে না। অনুগ্রহ করে +8801577464706-এ কল করুন।'
           : 'Unable to check status right now. Please call +8801577464706.'
       }</div>`;
+    } finally {
+      if (activeController === controller) {
+        activeController = null;
+        setLoading(false);
+      }
     }
   };
 
-  statusForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const ref = (statusForm.querySelector<HTMLInputElement>('input[name="ref"]')?.value || '').trim();
-    const phone = (statusForm.querySelector<HTMLInputElement>('input[name="phone"]')?.value || '').trim();
-    runLookup(ref, phone, true);
+  input.addEventListener('input', () => {
+    clearTimeout(debounceTimer);
+    if (clearBtn) clearBtn.hidden = input.value.trim().length === 0;
+    debounceTimer = window.setTimeout(() => {
+      runLiveLookup(input.value, false);
+    }, 300);
   });
 
-  const qp = new URLSearchParams(location.search);
-  const qRef = qp.get('ref') || '';
-  const qPhone = qp.get('phone') || '';
-  if (qRef) {
-    const refEl = statusForm.querySelector<HTMLInputElement>('input[name="ref"]');
-    if (refEl) refEl.value = qRef;
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    clearTimeout(debounceTimer);
+    runLiveLookup(input.value, true);
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    clearTimeout(debounceTimer);
+    input.value = '';
+    runLiveLookup('', false);
+    input.focus();
+  });
+
+  // Auto-populate if URL already has ?phone=, ?ref=, or ?q=
+  if (syncUrl && location.search) {
+    const qp = new URLSearchParams(location.search);
+    const initial = qp.get('q') || qp.get('phone') || qp.get('ref') || '';
+    if (initial) {
+      input.value = initial;
+      runLiveLookup(initial, true);
+    }
   }
-  if (qPhone) {
-    const phoneEl = statusForm.querySelector<HTMLInputElement>('input[name="phone"]');
-    if (phoneEl) phoneEl.value = qPhone;
-  }
-  if (qRef || qPhone) {
-    runLookup(qRef, qPhone, false);
-  }
-}
+});

@@ -33,7 +33,7 @@ export const GET: APIRoute = async ({ request, url }) => {
   try {
     const db = env.DB;
 
-    const rl = await checkRateLimit(db, `status:${clientIp}`, 30, 300);
+    const rl = await checkRateLimit(db, `status:${clientIp}`, 60, 300);
     if (!rl.allowed) {
       return jsonResponse(
         { ok: false, error: 'rate_limited', message: 'Too many lookups. Please wait a moment.' },

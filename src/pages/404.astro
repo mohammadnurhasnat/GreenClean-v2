@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getPageByPath } from '../data/pages';
+
+const page = getPageByPath('/404');
+if (!page) {
+  throw new Error('404 page missing from src/data/pages.json');
+}
+---
+
+<BaseLayout
+  lang="en"
+  path="/404"
+  title={page.title}
+  description={page.description}
+  noindex={true}
+>
+  <Fragment set:html={page.main} />
+</BaseLayout>

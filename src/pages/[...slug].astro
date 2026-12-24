@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+import { ALL_PAGES, buildExtraSchema, type PageEntry } from '../data/pages';
+
+export function getStaticPaths() {
+  return ALL_PAGES.filter(
+    (p) => p.path !== '/' && p.path !== '/404' && p.path !== '/bn/404',
+  ).map((page) => ({
+    params: { slug: page.path.replace(/^\//, '') },
+    props: { page },
+  }));
+}
+
+interface Props {
+  page: PageEntry;
+}
+
+const { page } = Astro.props;
+const extraSchema = buildExtraSchema(page, SITE.siteUrl);
+---
+
+<BaseLayout
+  lang={page.lang}
+  path={page.path}
+  title={page.title}
+  description={page.description}
+  extraSchema={extraSchema}
+  hasTurnstile={page.hasTurnstile}
+>
+  <Fragment set:html={page.main} />
+</BaseLayout>

@@ -1,0 +1,106 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { SITE, altLangPath, type Lang } from '../config/site';
+
+interface Props {
+  lang: Lang;
+  path: string;
+  title: string;
+  description?: string;
+  noindex?: boolean;
+  extraSchema?: Record<string, unknown>[];
+  hasTurnstile?: boolean;
+}
+
+const {
+  lang,
+  path,
+  title,
+  description =
+    lang === 'bn'
+      ? 'ঢাকায় বাসা, অফিস, সোফা, কার্পেট ও ওয়াটার ট্যাংক পরিষ্কারের পেশাদার ক্লিনিং সার্ভিস। প্যাকেজ দাম দেখুন এবং অনলাইনে বা WhatsApp-এ বুক করুন।'
+      : 'Professional home, office, sofa, carpet and water tank cleaning in Dhaka. See package prices, book online or WhatsApp +8801577464706.',
+  noindex = false,
+  extraSchema = [],
+  hasTurnstile = false,
+} = Astro.props;
+
+const normalizedPath = path === '/' ? '/' : path.replace(/\/$/, '');
+const fullTitle = /Green\s?Clean/i.test(title) ? title : `${title} | ${SITE.name}`;
+const canonicalUrl = `${SITE.siteUrl}${normalizedPath === '/' ? '' : normalizedPath}`;
+const alt = altLangPath(normalizedPath);
+const altUrl = `${SITE.siteUrl}${alt.href === '/' ? '' : alt.href}`;
+const enUrl = lang === 'en' ? canonicalUrl : altUrl;
+const bnUrl = lang === 'bn' ? canonicalUrl : altUrl;
+
+const localBusiness = {
+  '@type': 'LocalBusiness',
+  name: SITE.name,
+  telephone: SITE.phone,
+  url: SITE.siteUrl,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: SITE.address.en,
+    addressLocality: SITE.address.locality,
+    addressCountry: SITE.address.country,
+  },
+  areaServed: 'Dhaka',
+  openingHours: 'Mo-Su 00:00-23:59',
+};
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [localBusiness, ...extraSchema],
+};
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalUrl} />
+    {!noindex && (
+      <>
+        <link rel="alternate" hreflang="en-BD" href={enUrl} />
+        <link rel="alternate" hreflang="bn-BD" href={bnUrl} />
+        <link rel="alternate" hreflang="x-default" href={enUrl} />
+      </>
+    )}
+    <link rel="preload" href="/fonts/figtree-variable.woff2" as="font" type="font/woff2" crossorigin />
+    {lang === 'bn' && (
+      <link rel="preload" href="/fonts/hind-siliguri-400-bn.woff2" as="font" type="font/woff2" crossorigin />
+    )}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:locale" content={lang === 'bn' ? 'bn_BD' : 'en_BD'} />
+    <meta property="og:image" content={`${SITE.siteUrl}/images/hero-team.webp`} />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    {hasTurnstile && (
+      <script
+        src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+        async
+        defer
+      />
+    )}
+  </head>
+  <body data-turnstile-sitekey={SITE.turnstileSitekey} data-lang={lang}>
+    <Header lang={lang} currentPath={normalizedPath} />
+    <main>
+      <slot />
+    </main>
+    <Footer lang={lang} />
+    <script>
+      import '../scripts/site.ts';
+    </script>
+  </body>
+</html>

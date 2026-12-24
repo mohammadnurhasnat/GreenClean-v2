@@ -1,0 +1,636 @@
+import {
+  FLAT_SIZES,
+  PACKAGES,
+  calculateBookingQuote,
+  calculateOfficeEstimate,
+  formatBdt,
+  type FlatSize,
+  type OfficeFreq,
+  type PackageId,
+} from '../config/pricing';
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        container: HTMLElement | string,
+        options: {
+          sitekey: string;
+          action?: string;
+          theme?: 'light' | 'dark' | 'auto';
+          callback?: (token: string) => void;
+          'expired-callback'?: () => void;
+          'error-callback'?: () => void;
+        },
+      ) => string;
+      reset: (widgetId?: string) => void;
+      getResponse: (widgetId?: string) => string | undefined;
+    };
+  }
+}
+
+const lang: 'en' | 'bn' = document.body.dataset.lang === 'bn' ? 'bn' : 'en';
+const sitekey = document.body.dataset.turnstileSitekey || '1x00000000000000000000AA';
+
+// ===== 1. Mobile Menu Drawer =====
+const menuBtn = document.querySelector<HTMLButtonElement>('#menu');
+const navEl = document.querySelector<HTMLElement>('#nav');
+if (menuBtn && navEl) {
+  const closeMenu = () => {
+    navEl.classList.remove('open');
+    menuBtn.setAttribute('aria-expanded', 'false');
+    document.documentElement.classList.remove('menu-open');
+  };
+  const toggleMenu = () => {
+    const isOpen = navEl.classList.toggle('open');
+    menuBtn.setAttribute('aria-expanded', String(isOpen));
+    document.documentElement.classList.toggle('menu-open', isOpen);
+  };
+  menuBtn.addEventListener('click', toggleMenu);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && navEl.classList.contains('open')) {
+      closeMenu();
+      menuBtn.focus();
+    }
+  });
+  navEl.querySelectorAll('a').forEach((a) => a.addEventListener('click', closeMenu));
+}
+
+// ===== 2. Home Price Finder Chips =====
+document.querySelectorAll<HTMLButtonElement>('[data-size]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const root = btn.closest('[data-finder]');
+    if (!root) return;
+    const size = btn.dataset.size;
+    root.querySelectorAll<HTMLButtonElement>('[data-size]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b === btn));
+    });
+    root.querySelectorAll<HTMLElement>('[data-panel]').forEach((panel) => {
+      panel.hidden = panel.dataset.panel !== size;
+    });
+  });
+});
+
+// ===== 3. Service / Area Search Helper =====
+document.addEventListener('input', (e) => {
+  const q = e.target as HTMLInputElement | null;
+  if (!q || q.id !== 'service-search') return;
+  const sel = q.parentNode?.querySelector<HTMLSelectElement>('select');
+  if (!sel) return;
+  const t = q.value.trim().toLowerCase();
+  let firstMatch: HTMLOptionElement | null = null;
+  for (const opt of Array.from(sel.options)) {
+    const hay = `${opt.dataset.k || ''} ${opt.textContent || ''}`.toLowerCase();
+    const hit = !t || !opt.value || hay.includes(t);
+    opt.hidden = !hit;
+    if (hit && opt.value && !firstMatch) firstMatch = opt;
+  }
+  if (t && firstMatch) sel.value = firstMatch.value;
+});
+
+// ===== 4. 404 Replug Animation =====
+const replug = document.querySelector<HTMLAnchorElement>('#replug');
+const unplugSec = document.querySelector<HTMLElement>('.unplug');
+if (replug && unplugSec) {
+  replug.addEventListener('click', (e) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    e.preventDefault();
+    unplugSec.classList.add('plugged');
+    setTimeout(() => {
+      location.href = replug.getAttribute('href') || '/';
+    }, 520);
+  });
+}
+
+// ===== 5. Explicit Cloudflare Turnstile Manager =====
+const widgetIds = new WeakMap<HTMLFormElement, string>();
+
+function mountTurnstile(form: HTMLFormElement, action: string) {
+  const slot = form.querySelector<HTMLElement>('.turnstile-slot');
+  if (!slot || widgetIds.has(form)) return;
+  const tryRender = () => {
+    if (!window.turnstile || widgetIds.has(form)) return false;
+    const id = window.turnstile.render(slot, {
+      sitekey,
+      action,
+      theme: 'light',
+    });
+    widgetIds.set(form, id);
+    return true;
+  };
+  if (!tryRender()) {
+    let attempts = 0;
+    const timer = setInterval(() => {
+      attempts++;
+      if (tryRender() || attempts >= 25) clearInterval(timer);
+    }, 250);
+  }
+}
+
+function getTurnstileToken(form: HTMLFormElement): string {
+  const id = widgetIds.get(form);
+  if (id && window.turnstile) {
+    return window.turnstile.getResponse(id) || '';
+  }
+  const hidden = form.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]');
+  return hidden?.value || '';
+}
+
+function resetTurnstile(form: HTMLFormElement) {
+  const id = widgetIds.get(form);
+  if (id && window.turnstile) {
+    window.turnstile.reset(id);
+  }
+}
+
+function showFormBanner(
+  form: HTMLFormElement,
+  kind: 'good' | 'bad',
+  html: string,
+) {
+  let box = form.querySelector<HTMLElement>('.form-feedback');
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'form-feedback note';
+    form.appendChild(box);
+  }
+  box.className = `form-feedback note ${kind}`;
+  box.setAttribute('role', kind === 'bad' ? 'alert' : 'status');
+  box.setAttribute('aria-live', kind === 'bad' ? 'assertive' : 'polite');
+  box.innerHTML = html;
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ===== 6. Booking Form (/book & /bn/book) =====
+const bookingForm = document.querySelector<HTMLFormElement>('form#booking');
+if (bookingForm) {
+  mountTurnstile(bookingForm, 'booking');
+
+  // Set dynamic min/max dates (Dhaka time UTC+6, today to +60 days)
+  const dateInput = bookingForm.querySelector<HTMLInputElement>('input[name="date"]');
+  if (dateInput) {
+    const nowDhaka = new Date(Date.now() + 6 * 3600 * 1000);
+    const minDate = nowDhaka.toISOString().slice(0, 10);
+    const maxDate = new Date(nowDhaka.getTime() + 60 * 86400 * 1000).toISOString().slice(0, 10);
+    dateInput.min = minDate;
+    dateInput.max = maxDate;
+    if (!dateInput.value || dateInput.value < minDate) dateInput.value = minDate;
+  }
+
+  const serviceSel = bookingForm.querySelector<HTMLSelectElement>('select[name="service"]');
+  const areaSel = bookingForm.querySelector<HTMLSelectElement>('select[name="area"]');
+  const sizeSel = bookingForm.querySelector<HTMLSelectElement>('select[name="size"]');
+  const pkgSel = bookingForm.querySelector<HTMLSelectElement>('select[name="package"]');
+  const freqSel = bookingForm.querySelector<HTMLSelectElement>('select[name="frequency"]');
+  const freqHidden = bookingForm.querySelector<HTMLInputElement>('input[name="frequency"]');
+  const promoInput = bookingForm.querySelector<HTMLInputElement>('input[name="promo"]');
+  const quoteBox = bookingForm.querySelector<HTMLElement>('#quote-summary');
+
+  const params = new URLSearchParams(location.search);
+  const qService = params.get('service');
+  const qArea = params.get('area');
+  const qSize = params.get('size');
+  const qPkg = params.get('package');
+  const qPromo = params.get('promo');
+  const qFreq = params.get('frequency');
+
+  if (qArea && areaSel) areaSel.value = qArea;
+  if (qSize && sizeSel && FLAT_SIZES[qSize as FlatSize]) sizeSel.value = qSize;
+  if (qPkg && pkgSel && PACKAGES[qPkg as PackageId]) {
+    pkgSel.value = qPkg;
+    if (serviceSel && !qService) {
+      serviceSel.value = PACKAGES[qPkg as PackageId].defaultService;
+    }
+  }
+  if (qService && serviceSel) serviceSel.value = qService;
+  if (qPromo && promoInput) promoInput.value = qPromo.toUpperCase();
+  if (qFreq && (qFreq === 'once' || qFreq === 'weekly' || qFreq === 'monthly')) {
+    if (freqSel) freqSel.value = qFreq;
+    if (freqHidden) freqHidden.value = qFreq;
+  }
+
+  const updateQuote = () => {
+    if (!quoteBox) return;
+    const freqVal = freqSel?.value || freqHidden?.value || 'once';
+    const quote = calculateBookingQuote({
+      service: serviceSel?.value,
+      size: sizeSel?.value,
+      pkg: pkgSel?.value,
+      frequency: freqVal,
+      promo: promoInput?.value,
+    });
+
+    if (quote.baseAmount === null && !promoInput?.value.trim()) {
+      quoteBox.hidden = true;
+      return;
+    }
+
+    const lines: string[] = [];
+    if (quote.baseAmount !== null) {
+      const hasPkg = Boolean(sizeSel?.value && pkgSel?.value);
+      const label = hasPkg
+        ? lang === 'bn'
+          ? 'প্যাকেজ মূল্য'
+          : 'Package price'
+        : lang === 'bn'
+          ? 'শুরুর মূল্য'
+          : 'Starting price';
+      lines.push(`<div class="q-line"><span>${label}</span><span>${formatBdt(quote.baseAmount, lang)}</span></div>`);
+    }
+    if (quote.frequencyDiscount > 0) {
+      lines.push(
+        `<div class="q-line q-disc"><span>${lang === 'bn' ? 'প্ল্যান ছাড়' : 'Plan discount'}</span><span>−${formatBdt(quote.frequencyDiscount, lang)}</span></div>`,
+      );
+    }
+    if (quote.promoDiscount > 0 && quote.promoCode) {
+      lines.push(
+        `<div class="q-line q-disc"><span>${lang === 'bn' ? `প্রোমো (${quote.promoCode})` : `Promo (${quote.promoCode})`}</span><span>−${formatBdt(quote.promoDiscount, lang)}</span></div>`,
+      );
+    } else if (quote.promoError === 'INVALID_CODE') {
+      lines.push(
+        `<div class="q-line" style="color:#b3261e"><span>${lang === 'bn' ? 'অবৈধ প্রোমো কোড' : 'Invalid promo code'}</span><span>—</span></div>`,
+      );
+    } else if (quote.promoError === 'MIN_ORDER_NOT_MET') {
+      lines.push(
+        `<div class="q-line" style="color:#92400e"><span>${lang === 'bn' ? 'GC10 প্রযোজ্য ৳১,৫৯৯+ অর্ডারে' : 'GC10 requires ৳1,599+ order'}</span><span>—</span></div>`,
+      );
+    }
+    if (quote.finalAmount !== null) {
+      lines.push(
+        `<div class="q-line q-total"><span>${lang === 'bn' ? 'আনুমানিক মোট' : 'Estimated total'}</span><span>${formatBdt(quote.finalAmount, lang)}</span></div>`,
+      );
+    }
+    quoteBox.innerHTML = lines.join('');
+    quoteBox.hidden = lines.length === 0;
+  };
+
+  [serviceSel, sizeSel, pkgSel, freqSel, promoInput].forEach((el) => {
+    el?.addEventListener('change', updateQuote);
+    el?.addEventListener('input', updateQuote);
+  });
+  updateQuote();
+
+  bookingForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!bookingForm.reportValidity()) return;
+
+    const btn = bookingForm.querySelector<HTMLButtonElement>('button[type="submit"], button:not([type])');
+    const originalText = btn?.textContent || '';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = lang === 'bn' ? 'পাঠানো হচ্ছে...' : 'Sending...';
+    }
+
+    try {
+      const fd = new FormData(bookingForm);
+      const payload: Record<string, string> = { lang };
+      fd.forEach((v, k) => {
+        if (typeof v === 'string') payload[k] = v;
+      });
+      payload['cf-turnstile-response'] = getTurnstileToken(bookingForm);
+
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        referenceCode?: string;
+        message?: string;
+        whatsappUrl?: string;
+        quote?: { estimatedTotal?: number | null; promoCode?: string | null; promoDiscount?: number };
+      };
+
+      if (!res.ok || !data.ok) {
+        showFormBanner(
+          bookingForm,
+          'bad',
+          data.message ||
+            (lang === 'bn'
+              ? 'বুকিং পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন বা +8801577464706-এ কল করুন।'
+              : 'Could not submit booking. Please try again or call +8801577464706.'),
+        );
+        resetTurnstile(bookingForm);
+        return;
+      }
+
+      const ref = data.referenceCode || '';
+      const est = data.quote?.estimatedTotal
+        ? `<br>${lang === 'bn' ? 'আনুমানিক মোট' : 'Estimated total'}: <strong>${formatBdt(data.quote.estimatedTotal, lang)}</strong>`
+        : '';
+      const statusLink = lang === 'bn' ? `/bn/booking-status?ref=${encodeURIComponent(ref)}` : `/booking-status?ref=${encodeURIComponent(ref)}`;
+      const waBtn = data.whatsappUrl
+        ? `<p class="row" style="margin:.8rem 0 0"><a class="btn" href="${data.whatsappUrl}" target="_blank" rel="noopener noreferrer">${lang === 'bn' ? 'WhatsApp-এ নিশ্চিত করুন' : 'Confirm on WhatsApp'}</a><a class="btn ghost" href="${statusLink}">${lang === 'bn' ? 'স্ট্যাটাস দেখুন' : 'Check status'}</a></p>`
+        : '';
+
+      showFormBanner(
+        bookingForm,
+        'good',
+        lang === 'bn'
+          ? `<strong>বুকিং সফলভাবে গ্রহণ করা হয়েছে!</strong><br>রেফারেন্স কোড: <strong>${ref}</strong>${est}<br>আমরা শীঘ্রই কল করে সময় ও দাম নিশ্চিত করব।${waBtn}`
+          : `<strong>Booking received!</strong><br>Reference code: <strong>${ref}</strong>${est}<br>We will call you shortly to confirm price and time.${waBtn}`,
+      );
+      bookingForm.reset();
+      resetTurnstile(bookingForm);
+      if (quoteBox) quoteBox.hidden = true;
+    } catch {
+      showFormBanner(
+        bookingForm,
+        'bad',
+        lang === 'bn'
+          ? 'নেটওয়ার্ক সমস্যা হয়েছে। অনুগ্রহ করে +8801577464706-এ কল বা WhatsApp করুন।'
+          : 'Network error. Please call or WhatsApp +8801577464706.',
+      );
+      resetTurnstile(bookingForm);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+  });
+}
+
+// ===== 7. Inquiry Forms (/contact, /business quote, /careers, /sectors/*) =====
+document.querySelectorAll<HTMLFormElement>('form[method="post"]:not(#booking)').forEach((form) => {
+  const kindInput = form.querySelector<HTMLInputElement>('input[name="kind"]');
+  const kind = kindInput?.value || 'contact';
+  mountTurnstile(form, `inquiry_${kind}`);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.reportValidity()) return;
+
+    const btn = form.querySelector<HTMLButtonElement>('button[type="submit"], button:not([type])');
+    const originalText = btn?.textContent || '';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = lang === 'bn' ? 'পাঠানো হচ্ছে...' : 'Sending...';
+    }
+
+    try {
+      const fd = new FormData(form);
+      const payload: Record<string, string> = {
+        lang,
+        source_path: location.pathname,
+      };
+      fd.forEach((v, k) => {
+        if (typeof v === 'string') payload[k] = v;
+      });
+      payload['cf-turnstile-response'] = getTurnstileToken(form);
+
+      const res = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        referenceCode?: string;
+        message?: string;
+        whatsappUrl?: string;
+      };
+
+      if (!res.ok || !data.ok) {
+        showFormBanner(
+          form,
+          'bad',
+          data.message ||
+            (lang === 'bn'
+              ? 'পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'
+              : 'Could not send message. Please try again.'),
+        );
+        resetTurnstile(form);
+        return;
+      }
+
+      const ref = data.referenceCode || '';
+      const waBtn = data.whatsappUrl
+        ? `<p class="row" style="margin:.7rem 0 0"><a class="btn" href="${data.whatsappUrl}" target="_blank" rel="noopener noreferrer">${lang === 'bn' ? 'WhatsApp-এ বার্তা পাঠান' : 'Send on WhatsApp'}</a></p>`
+        : '';
+
+      showFormBanner(
+        form,
+        'good',
+        lang === 'bn'
+          ? `<strong>ধন্যবাদ! আপনার বার্তাটি জমা হয়েছে।</strong><br>রেফারেন্স: <strong>${ref}</strong>${waBtn}`
+          : `<strong>Thank you! We received your request.</strong><br>Reference: <strong>${ref}</strong>${waBtn}`,
+      );
+      form.reset();
+      resetTurnstile(form);
+    } catch {
+      showFormBanner(
+        form,
+        'bad',
+        lang === 'bn'
+          ? 'নেটওয়ার্ক সমস্যা হয়েছে। অনুগ্রহ করে +8801577464706-এ কল করুন।'
+          : 'Network error. Please call +8801577464706.',
+      );
+      resetTurnstile(form);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+  });
+});
+
+// ===== 8. Office Cleaning Monthly Estimate Calculator (/business & /bn/business) =====
+const officeForm = document.querySelector<HTMLFormElement>('form[method="get"][data-office-calc]');
+if (officeForm) {
+  const renderEstimate = (params: URLSearchParams) => {
+    const sqft = Number(params.get('sqft') || 0);
+    if (!sqft || sqft < 100) return;
+
+    const freq = (params.get('freq') || 'daily') as OfficeFreq;
+    const rooms = Number(params.get('rooms') || 0);
+    const pantry = params.get('pantry') === 'on' || params.get('pantry') === 'true';
+    const glass = params.get('glass') === 'on' || params.get('glass') === 'true';
+
+    // Sync inputs
+    const sqftEl = officeForm.querySelector<HTMLInputElement>('input[name="sqft"]');
+    const freqEl = officeForm.querySelector<HTMLSelectElement>('select[name="freq"]');
+    const roomsEl = officeForm.querySelector<HTMLInputElement>('input[name="rooms"]');
+    const pantryEl = officeForm.querySelector<HTMLInputElement>('input[name="pantry"]');
+    const glassEl = officeForm.querySelector<HTMLInputElement>('input[name="glass"]');
+    if (sqftEl) sqftEl.value = String(sqft);
+    if (freqEl) freqEl.value = freq;
+    if (roomsEl) roomsEl.value = String(rooms);
+    if (pantryEl) pantryEl.checked = pantry;
+    if (glassEl) glassEl.checked = glass;
+
+    const est = calculateOfficeEstimate({ sqft, freq, rooms, pantry, glass });
+
+    let box = officeForm.parentElement?.querySelector<HTMLElement>('.estimate-box');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'estimate-box';
+      box.setAttribute('aria-live', 'polite');
+      officeForm.after(box);
+    }
+
+    const title = lang === 'bn' ? 'আনুমানিক মাসিক খরচ' : 'Estimated monthly cost';
+    const note =
+      lang === 'bn'
+        ? 'চূড়ান্ত মূল্য ফ্রি সাইট ভিজিটের পর ঠিক করা হবে।'
+        : 'Final price is confirmed after a free site visit.';
+    const freqLabels: Record<OfficeFreq, string> =
+      lang === 'bn'
+        ? { daily: 'প্রতিদিন', three: 'সপ্তাহে ৩ দিন', weekly: 'সপ্তাহে ১ দিন' }
+        : { daily: 'Daily', three: '3 times a week', weekly: 'Weekly' };
+
+    const items = [
+      `<li>${lang === 'bn' ? 'ফ্লোর ক্লিনিং' : 'Floor cleaning'} (${sqft} sq ft, ${freqLabels[freq]}): ${formatBdt(est.breakdown.floorCost, lang)}</li>`,
+    ];
+    if (rooms > 0) {
+      items.push(
+        `<li>${lang === 'bn' ? 'ওয়াশরুম' : 'Washrooms'} (${rooms}): ${formatBdt(est.breakdown.washroomCost, lang)}</li>`,
+      );
+    }
+    if (pantry) {
+      items.push(
+        `<li>${lang === 'bn' ? 'প্যান্ট্রি / কিচেনেট' : 'Pantry / kitchenette'}: ${formatBdt(est.breakdown.pantryCost, lang)}</li>`,
+      );
+    }
+    if (glass) {
+      items.push(
+        `<li>${lang === 'bn' ? 'মাসিক গ্লাস ও ফ্যাসাড' : 'Monthly glass & facade'}: ${formatBdt(est.breakdown.glassCost, lang)}</li>`,
+      );
+    }
+
+    box.innerHTML = `
+      <strong>${title}</strong>
+      <div class="est-price">${formatBdt(est.lowMonthly, lang)} – ${formatBdt(est.highMonthly, lang)}</div>
+      <p class="muted" style="margin:0">${note}</p>
+      <ul>${items.join('')}</ul>
+    `;
+
+    // Pre-fill adjacent quote form's detail input
+    const detailInput = document.querySelector<HTMLInputElement>('form input[name="detail"]');
+    if (detailInput && !detailInput.value) {
+      detailInput.value = `${sqft} sq ft, ${freqLabels[freq]}, ${rooms} washrooms${pantry ? ', pantry' : ''}${glass ? ', glass' : ''}`;
+    }
+  };
+
+  officeForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!officeForm.reportValidity()) return;
+    const fd = new FormData(officeForm);
+    const params = new URLSearchParams();
+    fd.forEach((v, k) => {
+      if (typeof v === 'string' && v) params.set(k, v);
+    });
+    history.replaceState(null, '', `${location.pathname}?${params.toString()}`);
+    renderEstimate(params);
+  });
+
+  if (location.search) {
+    renderEstimate(new URLSearchParams(location.search));
+  }
+}
+
+// ===== 9. Booking Status Lookup (/booking-status & /bn/booking-status) =====
+const statusForm = document.querySelector<HTMLFormElement>('#status-lookup-form');
+const statusResults = document.querySelector<HTMLElement>('#status-results');
+if (statusForm && statusResults) {
+  const statusLabels: Record<string, { en: string; bn: string }> = {
+    pending: { en: 'Pending confirmation', bn: 'নিশ্চিতকরণের অপেক্ষায়' },
+    confirmed: { en: 'Confirmed', bn: 'নিশ্চিত' },
+    assigned: { en: 'Crew assigned', bn: 'টিম নির্ধারিত' },
+    in_progress: { en: 'In progress', bn: 'কাজ চলছে' },
+    completed: { en: 'Completed', bn: 'সম্পন্ন' },
+    cancelled: { en: 'Cancelled', bn: 'বাতিল' },
+  };
+
+  const runLookup = async (ref: string, phone: string) => {
+    if (!ref && !phone) return;
+    statusResults.innerHTML = `<p class="muted">${lang === 'bn' ? 'খোঁজা হচ্ছে...' : 'Looking up booking...'}</p>`;
+    try {
+      const qs = new URLSearchParams();
+      if (ref) qs.set('ref', ref);
+      if (phone) qs.set('phone', phone);
+      const res = await fetch(`/api/booking-status?${qs.toString()}`);
+      const data = (await res.json()) as {
+        ok: boolean;
+        message?: string;
+        bookings?: Array<{
+          referenceCode: string;
+          status: string;
+          customer: string;
+          service: string;
+          area: string;
+          visitDate: string;
+          timeSlot: string;
+          packageName: string | null;
+          promoCode: string | null;
+          estimatedTotal: number | null;
+        }>;
+      };
+      if (!res.ok || !data.ok) {
+        statusResults.innerHTML = `<div class="note bad" role="alert">${data.message || (lang === 'bn' ? 'খুঁজে পাওয়া যায়নি।' : 'Lookup failed.')}</div>`;
+        return;
+      }
+      const rows = data.bookings || [];
+      if (rows.length === 0) {
+        statusResults.innerHTML = `<div class="note" role="status">${
+          lang === 'bn'
+            ? 'এই রেফারেন্স বা মোবাইল নম্বরে কোনো বুকিং পাওয়া যায়নি। সাহায্যের জন্য +8801577464706-এ কল করুন।'
+            : 'No booking found for that reference or mobile number. Call +8801577464706 for help.'
+        }</div>`;
+        return;
+      }
+      const esc = (s: string) =>
+        s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] || c);
+      statusResults.innerHTML = rows
+        .map((b) => {
+          const stLabel = statusLabels[b.status]?.[lang] || b.status;
+          const totalLine = b.estimatedTotal
+            ? `<p style="margin:.25rem 0"><strong>${lang === 'bn' ? 'আনুমানিক মূল্য:' : 'Estimated total:'}</strong> ${formatBdt(b.estimatedTotal, lang)}${b.promoCode ? ` (${esc(b.promoCode)})` : ''}</p>`
+            : '';
+          return `
+            <div class="panel" style="margin-top:1rem">
+              <div class="row" style="justify-content:space-between;margin-bottom:.4rem">
+                <strong>${esc(b.referenceCode)}</strong>
+                <span class="status-badge" data-status="${esc(b.status)}">${esc(stLabel)}</span>
+              </div>
+              <p style="margin:.25rem 0"><strong>${lang === 'bn' ? 'গ্রাহক:' : 'Customer:'}</strong> ${esc(b.customer)}</p>
+              <p style="margin:.25rem 0"><strong>${lang === 'bn' ? 'সার্ভিস:' : 'Service:'}</strong> ${esc(b.service)}${b.packageName ? ` (${esc(b.packageName)})` : ''}</p>
+              <p style="margin:.25rem 0"><strong>${lang === 'bn' ? 'এলাকা:' : 'Area:'}</strong> ${esc(b.area)}</p>
+              <p style="margin:.25rem 0"><strong>${lang === 'bn' ? 'তারিখ ও সময়:' : 'Date & time:'}</strong> ${esc(b.visitDate)} · ${esc(b.timeSlot)}</p>
+              ${totalLine}
+            </div>`;
+        })
+        .join('');
+    } catch {
+      statusResults.innerHTML = `<div class="note bad" role="alert">${
+        lang === 'bn'
+          ? 'স্ট্যাটাস চেক করা যাচ্ছে না। অনুগ্রহ করে +8801577464706-এ কল করুন।'
+          : 'Unable to check status right now. Please call +8801577464706.'
+      }</div>`;
+    }
+  };
+
+  statusForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const ref = (statusForm.querySelector<HTMLInputElement>('input[name="ref"]')?.value || '').trim();
+    const phone = (statusForm.querySelector<HTMLInputElement>('input[name="phone"]')?.value || '').trim();
+    runLookup(ref, phone);
+  });
+
+  const qp = new URLSearchParams(location.search);
+  const qRef = qp.get('ref') || '';
+  const qPhone = qp.get('phone') || '';
+  if (qRef) {
+    const refEl = statusForm.querySelector<HTMLInputElement>('input[name="ref"]');
+    if (refEl) refEl.value = qRef;
+  }
+  if (qPhone) {
+    const phoneEl = statusForm.querySelector<HTMLInputElement>('input[name="phone"]');
+    if (phoneEl) phoneEl.value = qPhone;
+  }
+  if (qRef || qPhone) {
+    runLookup(qRef, qPhone);
+  }
+}

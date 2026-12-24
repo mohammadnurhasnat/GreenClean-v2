@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+import { buildExtraSchema, getPageByPath } from '../data/pages';
+
+const page = getPageByPath('/');
+if (!page) {
+  throw new Error('Home page (/) missing from src/data/pages.json');
+}
+const extraSchema = buildExtraSchema(page, SITE.siteUrl);
+---
+
+<BaseLayout
+  lang={page.lang}
+  path={page.path}
+  title={page.title}
+  description={page.description}
+  extraSchema={extraSchema}
+  hasTurnstile={page.hasTurnstile}
+>
+  <Fragment set:html={page.main} />
+</BaseLayout>

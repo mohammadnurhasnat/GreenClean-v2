@@ -1,0 +1,53 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+---
+
+<BaseLayout
+  lang="en"
+  path="/booking-status"
+  title="Check Booking Status | GreenClean"
+  description="Look up your Green Clean Service booking status using your reference code (e.g. GC-XXXXXX) or mobile number."
+>
+  <p class="wrap crumbs"><a href="/">Home</a> / <a href="/booking-status">Booking status</a></p>
+  <section>
+    <div class="wrap simple">
+      <h1>Check booking status</h1>
+      <p>Enter your booking reference code (e.g. <code>GC-AB12CD</code>), your mobile number, or both.</p>
+      <search>
+        <form id="status-lookup-form" class="stack" method="get" action="/booking-status">
+          <label for="status-ref">
+            Reference code
+            <input
+              id="status-ref"
+              name="ref"
+              maxlength="20"
+              placeholder="GC-XXXXXX"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+            />
+          </label>
+          <label for="status-phone">
+            Mobile number
+            <input
+              id="status-phone"
+              name="phone"
+              type="tel"
+              inputmode="tel"
+              placeholder="01XXXXXXXXX"
+              autocomplete="tel"
+            />
+          </label>
+          <button type="submit" class="btn">Check status</button>
+        </form>
+      </search>
+      <div id="status-results" aria-live="polite" style="margin-top:1rem"></div>
+      <p class="muted" style="margin-top:1.5rem">
+        Need to reschedule or cancel? Call <a href={`tel:${SITE.phone}`}>{SITE.phone}</a> or{' '}
+        <a href={SITE.whatsappUrl}>message us on WhatsApp</a>. See our{' '}
+        <a href="/cancellation">cancellation policy</a>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

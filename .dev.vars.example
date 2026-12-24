@@ -1,0 +1,6 @@
+# Local Wrangler secrets for dev/testing (copy to .dev.vars; never commit .dev.vars)
+# Cloudflare Turnstile always-pass dummy secret key for local testing:
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+# Set to "enforce" in production after adding real sitekey & secret via `wrangler secret put TURNSTILE_SECRET`
+TURNSTILE_MODE=test
+TURNSTILE_HOSTNAMES=localhost,127.0.0.1

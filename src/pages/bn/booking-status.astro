@@ -1,0 +1,53 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+---
+
+<BaseLayout
+  lang="bn"
+  path="/bn/booking-status"
+  title="বুকিং স্ট্যাটাস দেখুন | GreenClean"
+  description="আপনার বুকিং রেফারেন্স কোড (যেমন GC-XXXXXX) অথবা মোবাইল নম্বর দিয়ে Green Clean Service-এর বুকিং স্ট্যাটাস দেখুন।"
+>
+  <p class="wrap crumbs"><a href="/bn">হোম</a> / <a href="/bn/booking-status">বুকিং স্ট্যাটাস</a></p>
+  <section>
+    <div class="wrap simple">
+      <h1>বুকিং স্ট্যাটাস দেখুন</h1>
+      <p>আপনার বুকিং রেফারেন্স কোড (যেমন <code>GC-AB12CD</code>), মোবাইল নম্বর অথবা দুটিই লিখুন।</p>
+      <search>
+        <form id="status-lookup-form" class="stack" method="get" action="/bn/booking-status">
+          <label for="status-ref">
+            রেফারেন্স কোড
+            <input
+              id="status-ref"
+              name="ref"
+              maxlength="20"
+              placeholder="GC-XXXXXX"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+            />
+          </label>
+          <label for="status-phone">
+            মোবাইল নম্বর
+            <input
+              id="status-phone"
+              name="phone"
+              type="tel"
+              inputmode="tel"
+              placeholder="01XXXXXXXXX"
+              autocomplete="tel"
+            />
+          </label>
+          <button type="submit" class="btn">স্ট্যাটাস দেখুন</button>
+        </form>
+      </search>
+      <div id="status-results" aria-live="polite" style="margin-top:1rem"></div>
+      <p class="muted" style="margin-top:1.5rem">
+        সময় পরিবর্তন বা বাতিল করতে <a href={`tel:${SITE.phone}`}>{SITE.phone}</a> নম্বরে কল করুন অথবা{' '}
+        <a href={SITE.whatsappUrl}>WhatsApp করুন</a>। বিস্তারিত দেখুন আমাদের{' '}
+        <a href="/bn/cancellation">বাতিল ও পরিবর্তন নীতিতে</a>।
+      </p>
+    </div>
+  </section>
+</BaseLayout>

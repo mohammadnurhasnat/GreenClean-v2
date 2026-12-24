@@ -1,0 +1,28 @@
+{
+  "name": "green-clean-service",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check && tsc --noEmit -p src/scripts/tsconfig.json",
+    "types": "wrangler types",
+    "db:migrate:local": "wrangler d1 migrations apply green-clean-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply green-clean-db --remote",
+    "test:api": "node tests/api-smoke.mjs",
+    "deploy": "astro build && wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.4.11",
+    "@astrojs/sitemap": "^3.7.8",
+    "astro": "^7.4.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "typescript": "^5.9.0",
+    "wrangler": "^4.125.0"
+  }
+}

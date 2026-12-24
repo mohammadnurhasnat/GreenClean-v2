@@ -1,0 +1,58 @@
+---
+import { NAV_ITEMS, altLangPath, isNavCurrent, type Lang } from '../config/site';
+
+interface Props {
+  lang: Lang;
+  currentPath: string;
+}
+
+const { lang, currentPath } = Astro.props;
+const homeHref = lang === 'bn' ? '/bn' : '/';
+const bookHref = lang === 'bn' ? '/bn/book' : '/book';
+const alt = altLangPath(currentPath);
+const navItems = NAV_ITEMS[lang];
+---
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href={homeHref} aria-label="Green Clean Service">
+      <span class="wm">Green<b>Clean</b></span>
+    </a>
+    <nav class="main" id="nav" aria-label={lang === 'bn' ? 'প্রধান মেনু' : 'Main navigation'}>
+      {navItems.map((item) => (
+        <a
+          href={item.href}
+          aria-current={isNavCurrent(currentPath, item.href) ? 'page' : undefined}
+        >
+          {item.label}
+        </a>
+      ))}
+      <a class="navbook" href={bookHref}>
+        {lang === 'bn' ? 'এখনই বুক করুন' : 'Book Now'}
+      </a>
+      <a class="lang" href={alt.href} lang={alt.lang}>
+        {lang === 'bn' ? 'English' : 'বাংলা'}
+      </a>
+    </nav>
+    <a class="btn" href={bookHref}>
+      {lang === 'bn' ? 'বুক' : 'Book'}
+    </a>
+    <button
+      id="menu"
+      type="button"
+      aria-controls="nav"
+      aria-expanded="false"
+      aria-label={lang === 'bn' ? 'মেনু' : 'Menu'}
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path
+          d="M4 7h16M4 12h16M4 17h16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+        />
+      </svg>
+    </button>
+  </div>
+</header>

@@ -8,11 +8,11 @@ export const SITE = {
   phone: '+8801577464706',
   phoneDigits: '8801577464706',
   whatsappUrl: 'https://wa.me/8801577464706',
-  // Replace placeholders via .env / wrangler.jsonc vars before launch
-  siteUrl: (env.PUBLIC_SITE_URL || 'https://greenclean.example.com').replace(/\/$/, ''),
+  // Replace via .env / wrangler.jsonc vars when adding a custom domain or socials
+  siteUrl: (env.PUBLIC_SITE_URL || 'https://green-clean-service.mohammadnurhasnat.workers.dev').replace(/\/$/, ''),
   facebookUrl: env.PUBLIC_FACEBOOK_URL || '',
   contactEmail: env.PUBLIC_CONTACT_EMAIL || '',
-  turnstileSitekey: env.PUBLIC_TURNSTILE_SITEKEY || '1x00000000000000000000AA',
+  turnstileSitekey: env.PUBLIC_TURNSTILE_SITEKEY || '0x4AAAAAAG_MWkXIuOxB1arj',
   address: {
     en: 'Shah Ali Bag, Mirpur 1, Dhaka 1216',
     bn: 'শাহ আলী বাগ, মিরপুর ১, ঢাকা ১২১৬',

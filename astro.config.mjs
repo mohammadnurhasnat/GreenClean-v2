@@ -2,9 +2,8 @@ import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import sitemap from '@astrojs/sitemap';
 
-// Set PUBLIC_SITE_URL in your environment or .env before launching to generate
-// exact canonical URLs, hreflang links, and sitemap entries.
-const siteUrl = process.env.PUBLIC_SITE_URL || 'https://greenclean.example.com';
+const siteUrl =
+  process.env.PUBLIC_SITE_URL || 'https://green-clean-service.mohammadnurhasnat.workers.dev';
 
 export default defineConfig({
   site: siteUrl,
@@ -23,7 +22,7 @@ export default defineConfig({
           bn: 'bn-BD',
         },
       },
-      filter: (page) => !page.includes('/404'),
+      filter: (page) => !page.includes('/404') && !page.includes('/admin'),
     }),
   ],
 });

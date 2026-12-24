@@ -84,6 +84,51 @@ async function run() {
   assert(badRes.status === 400, `Expected 400 on bad payload, got ${badRes.status}`);
   console.log('✓ Invalid booking payload rejected with 400');
 
+  // 7. Check /admin page and unauthorized API access
+  const adminPage = await fetch(`${BASE}/admin`);
+  assert(adminPage.status === 200, `/admin returned ${adminPage.status}`);
+  const unauthRes = await fetch(`${BASE}/api/admin/overview`);
+  assert(unauthRes.status === 401, `Expected 401 unauth, got ${unauthRes.status}`);
+
+  // 8. Admin login + overview + status update + delete (only when ADMIN_PASSWORD provided)
+  const adminPassword = process.env.ADMIN_PASSWORD || 'change-me-local-only';
+  const loginRes = await fetch(`${BASE}/api/admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: adminPassword }),
+  });
+  assert(loginRes.status === 200, `Admin login failed: ${loginRes.status}`);
+  const cookie = loginRes.headers.get('set-cookie')?.split(';')[0] || '';
+  assert(cookie.startsWith('gc_admin_session='), 'Missing session cookie');
+
+  const ovRes = await fetch(`${BASE}/api/admin/overview`, { headers: { Cookie: cookie } });
+  const ovData = await ovRes.json();
+  assert(ovRes.status === 200 && ovData.ok, `Admin overview failed: ${ovRes.status}`);
+  const foundBooking = ovData.bookings.find((x) => x.reference_code === bData.referenceCode);
+  assert(foundBooking, 'New booking missing from admin overview');
+
+  const patchRes = await fetch(`${BASE}/api/admin/bookings/${foundBooking.id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify({ status: 'confirmed', admin_note: 'Confirmed via smoke test' }),
+  });
+  assert(patchRes.status === 200, `Admin PATCH booking failed: ${patchRes.status}`);
+
+  const delBooking = await fetch(`${BASE}/api/admin/bookings/${foundBooking.id}`, {
+    method: 'DELETE',
+    headers: { Cookie: cookie },
+  });
+  assert(delBooking.status === 200, `Admin DELETE booking failed: ${delBooking.status}`);
+
+  const foundInq = ovData.inquiries.find((x) => x.reference_code === iData.referenceCode);
+  if (foundInq) {
+    await fetch(`${BASE}/api/admin/inquiries/${foundInq.id}`, {
+      method: 'DELETE',
+      headers: { Cookie: cookie },
+    });
+  }
+  console.log('✓ Admin login, overview, PATCH status, and DELETE cleanup passed');
+
   console.log('All smoke tests PASSED!');
 }
 

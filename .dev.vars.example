@@ -4,3 +4,5 @@ TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 # Set to "enforce" in production after adding real sitekey & secret via `wrangler secret put TURNSTILE_SECRET`
 TURNSTILE_MODE=test
 TURNSTILE_HOSTNAMES=localhost,127.0.0.1
+# Admin dashboard password (set in production via `wrangler secret put ADMIN_PASSWORD`)
+ADMIN_PASSWORD=change-me-local-only

@@ -1,0 +1,98 @@
+---
+import '../styles/global.css';
+import '../styles/admin.css';
+import { SITE } from '../config/site';
+
+export const prerender = true;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Admin Dashboard | {SITE.name}</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/figtree-variable.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body class="admin-body">
+    <header class="admin-top">
+      <div class="wrap">
+        <a class="wm" href="/admin">
+          <span>Green<b>Clean</b></span>
+          <small>Admin</small>
+        </a>
+        <div id="admin-header-actions" class="row" hidden>
+          <a class="btn ghost" href="/" target="_blank" rel="noopener noreferrer">View site</a>
+          <button type="button" id="admin-export" class="btn ghost">Export CSV</button>
+          <button type="button" id="admin-refresh" class="btn ghost">Refresh</button>
+          <button type="button" id="admin-logout" class="btn">Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <!-- Login -->
+      <section id="admin-login-section" class="admin-login-wrap">
+        <div class="admin-login-card">
+          <h1>Admin Sign In</h1>
+          <p class="muted" style="margin-bottom:1.1rem">
+            Manage bookings, inquiries, and job statuses for {SITE.shortName}.
+          </p>
+          <form id="admin-login-form" class="stack">
+            <label for="admin-password">
+              Password
+              <input
+                id="admin-password"
+                name="password"
+                type="password"
+                required
+                autocomplete="current-password"
+                placeholder="Enter admin password"
+              />
+            </label>
+            <div id="admin-login-error" class="note bad" role="alert" hidden></div>
+            <button type="submit" class="btn">Sign in</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Dashboard -->
+      <section id="admin-dashboard-section" class="wrap" hidden>
+        <div class="kpi-grid">
+          <div class="kpi-card"><span>Total Bookings</span><strong id="kpi-total">0</strong></div>
+          <div class="kpi-card accent"><span>Pending</span><strong id="kpi-pending">0</strong></div>
+          <div class="kpi-card"><span>Active</span><strong id="kpi-active">0</strong></div>
+          <div class="kpi-card"><span>Completed</span><strong id="kpi-completed">0</strong></div>
+          <div class="kpi-card accent"><span>Est. Revenue</span><strong id="kpi-revenue">৳0</strong></div>
+          <div class="kpi-card"><span>New Inquiries</span><strong id="kpi-inquiries">0</strong></div>
+        </div>
+
+        <div class="admin-toolbar">
+          <div class="admin-tabs" role="tablist" aria-label="Dashboard sections">
+            <button type="button" id="tab-bookings" role="tab" aria-selected="true">Bookings</button>
+            <button type="button" id="tab-inquiries" role="tab" aria-selected="false">Inquiries</button>
+          </div>
+          <div class="admin-filters">
+            <input
+              type="search"
+              id="admin-search"
+              placeholder="Search ref, name, phone, area..."
+              aria-label="Search records"
+            />
+            <select id="admin-status-filter" aria-label="Filter by status"></select>
+          </div>
+        </div>
+
+        <div id="admin-table-wrap" class="admin-table-wrap" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <div id="admin-toast" class="admin-toast" role="status" aria-live="polite" hidden></div>
+
+    <script>
+      import '../scripts/admin.ts';
+    </script>
+  </body>
+</html>

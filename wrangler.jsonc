@@ -22,15 +22,15 @@
     {
       "binding": "DB",
       "database_name": "green-clean-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "106402b4-1960-4b62-a592-36552a79a840",
       "migrations_dir": "migrations"
     }
   ],
   "vars": {
-    "TURNSTILE_SITEKEY": "1x00000000000000000000AA",
-    "TURNSTILE_HOSTNAMES": "localhost,127.0.0.1",
-    "TURNSTILE_MODE": "test",
-    "PUBLIC_SITE_URL": "https://greenclean.example.com",
+    "TURNSTILE_SITEKEY": "0x4AAAAAAG_MWkXIuOxB1arj",
+    "TURNSTILE_HOSTNAMES": "green-clean-service.mohammadnurhasnat.workers.dev",
+    "TURNSTILE_MODE": "enforce",
+    "PUBLIC_SITE_URL": "https://green-clean-service.mohammadnurhasnat.workers.dev",
     "PUBLIC_FACEBOOK_URL": "",
     "PUBLIC_CONTACT_EMAIL": ""
   }

@@ -36,8 +36,9 @@ const lang: 'en' | 'bn' = document.body.dataset.lang === 'bn' ? 'bn' : 'en';
 const sitekey = document.body.dataset.turnstileSitekey || '1x00000000000000000000AA';
 initTracker();
 
-// ===== 1. Mobile Menu Drawer =====
+// ===== 1. Mobile Curtain Menu =====
 const menuBtn = document.querySelector<HTMLButtonElement>('#menu');
+const menuCloseBtn = document.querySelector<HTMLButtonElement>('#menu-close');
 const navEl = document.querySelector<HTMLElement>('#nav');
 if (menuBtn && navEl) {
   const closeMenu = () => {
@@ -45,12 +46,20 @@ if (menuBtn && navEl) {
     menuBtn.setAttribute('aria-expanded', 'false');
     document.documentElement.classList.remove('menu-open');
   };
+  const openMenu = () => {
+    navEl.classList.add('open');
+    menuBtn.setAttribute('aria-expanded', 'true');
+    document.documentElement.classList.add('menu-open');
+  };
   const toggleMenu = () => {
-    const isOpen = navEl.classList.toggle('open');
-    menuBtn.setAttribute('aria-expanded', String(isOpen));
-    document.documentElement.classList.toggle('menu-open', isOpen);
+    if (navEl.classList.contains('open')) closeMenu();
+    else openMenu();
   };
   menuBtn.addEventListener('click', toggleMenu);
+  menuCloseBtn?.addEventListener('click', () => {
+    closeMenu();
+    menuBtn.focus();
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && navEl.classList.contains('open')) {
       closeMenu();

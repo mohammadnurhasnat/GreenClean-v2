@@ -210,7 +210,14 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
   header.top .desktop-book-btn { display: none; }
   header.top .logo { z-index: 1002; position: relative; }
   html.menu-open { overflow: hidden; }
-  html.menu-open header.top { z-index: 1000; background: #fff; border-bottom-color: transparent; }
+  html.menu-open header.top,
+  html.is-transitioning header.top {
+    z-index: 1000;
+  }
+  html.menu-open header.top {
+    background: #fff;
+    border-bottom-color: transparent;
+  }
 
   /* Header Actions Container (= + Book  <-->  Close) */
   .header-actions {
@@ -309,16 +316,16 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
     opacity: 0.28;
   }
 
-  /* Center Circular Ripple Layer (expands on open, reverses on close) */
+  /* Center Circular Ripple Layer (expands scale 0->1 on open, reverses scale 1->0 on close) */
   .menu-ripple {
     display: block;
     position: fixed;
     top: 50%;
     left: 50%;
-    width: 145vmax;
-    height: 145vmax;
+    width: 118vmax;
+    height: 118vmax;
     border-radius: 50%;
-    background: #e6e6e6;
+    background: #dedede;
     transform: translate(-50%, -50%) scale(0);
     opacity: 0;
     pointer-events: none;
@@ -326,23 +333,23 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
     will-change: transform, opacity;
   }
   .menu-ripple.animate-open {
-    animation: gc-ripple-open 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: gc-ripple-open 0.68s cubic-bezier(0.4, 0, 0.2, 1) forwards;
   }
   .menu-ripple.animate-close {
-    animation: gc-ripple-close 0.52s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+    animation: gc-ripple-close 0.65s cubic-bezier(0.4, 0, 0.2, 1) forwards;
   }
   @keyframes gc-ripple-open {
-    0% { transform: translate(-50%, -50%) scale(0); opacity: 0.92; }
-    65% { transform: translate(-50%, -50%) scale(1); opacity: 0.85; }
+    0% { transform: translate(-50%, -50%) scale(0); opacity: 0.96; }
+    80% { transform: translate(-50%, -50%) scale(1); opacity: 0.9; }
     100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
   }
   @keyframes gc-ripple-close {
-    0% { transform: translate(-50%, -50%) scale(1); opacity: 0.92; }
-    80% { opacity: 0.72; }
+    0% { transform: translate(-50%, -50%) scale(1); opacity: 0.95; }
+    85% { opacity: 0.85; }
     100% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
   }
 
-  /* Fullscreen White Menu Overlay */
+  /* Fullscreen White Menu Overlay (circular reveal synced with center ripple) */
   nav.main {
     position: fixed;
     inset: 0;
@@ -353,19 +360,23 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
     justify-content: space-between;
     align-items: stretch;
     padding: 96px 24px 36px;
-    opacity: 0;
+    clip-path: circle(0% at 50% 50%);
+    opacity: 1;
     visibility: hidden;
     pointer-events: none;
     overflow-y: auto;
+    will-change: clip-path;
     transition:
-      opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-      visibility 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      clip-path 0.56s cubic-bezier(0.4, 0, 0.2, 1),
+      visibility 0.56s step-end;
   }
   nav.main.open {
-    opacity: 1;
+    clip-path: circle(75% at 50% 50%);
     visibility: visible;
     pointer-events: auto;
-    transition-delay: 0.1s;
+    transition:
+      clip-path 0.62s cubic-bezier(0.4, 0, 0.2, 1) 0.08s,
+      visibility 0.01s step-start;
   }
 
   /* Mask Reveal Container */
@@ -460,7 +471,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
   .menu-footer-grid {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 28px;
+    gap: 20px;
     align-items: start;
   }
   .mf-title {
@@ -483,7 +494,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
   .mf-links a,
   .mf-contact {
     font-family: "Barlow Condensed", "Hind Siliguri", sans-serif;
-    font-size: 22px;
+    font-size: clamp(18px, 4.8vw, 22px);
     font-weight: 400;
     line-height: 1.25;
     letter-spacing: 0.01em;

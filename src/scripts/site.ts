@@ -58,7 +58,7 @@ if (menuBtn && navEl) {
     document.documentElement.classList.toggle('menu-open', isOpen);
     transitionTimer = window.setTimeout(() => {
       document.documentElement.classList.remove('is-transitioning');
-    }, 360);
+    }, 720);
   };
   menuBtn.addEventListener('click', () => setMenuState(true));
   menuCloseBtn?.addEventListener('click', () => {

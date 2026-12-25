@@ -138,7 +138,7 @@ interface AnalyticsData {
 type ViewId = 'overview' | 'orders' | 'inquiries' | 'customers' | 'analytics' | 'journeys';
 type PeriodKey = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'all';
 
-const ACTIVE_BOOKING_STATUSES = new Set(['pending', 'confirmed', 'assigned', 'in_progress']);
+const ACTIVE_BOOKING_STATUSES = new Set(['pending', 'confirmed', 'assigned', 'in_progress', 'on_hold']);
 const CHEVRON_SVG = `<svg class="order-chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
 
 const state = {
@@ -263,7 +263,7 @@ function updateNavBadges() {
 function renderBookingItem(b: BookingRow, serial: number, isRunning: boolean): string {
   const key = `booking:${b.id}`;
   const isOpen = state.openKeys.has(key);
-  const statuses = ['pending', 'confirmed', 'assigned', 'in_progress', 'completed', 'cancelled'];
+  const statuses = ['pending', 'confirmed', 'assigned', 'in_progress', 'on_hold', 'completed', 'cancelled'];
   const pkgBits = [
     b.package_name ? `Pkg: ${esc(b.package_name)}` : '',
     b.flat_size ? `Size ${esc(b.flat_size)}` : '',
@@ -272,8 +272,12 @@ function renderBookingItem(b: BookingRow, serial: number, isRunning: boolean): s
     .filter(Boolean)
     .join(' · ');
 
+  const canHold = b.status !== 'completed' && b.status !== 'cancelled' && b.status !== 'on_hold';
+  const canResume = b.status === 'on_hold';
+  const canCancel = b.status !== 'cancelled' && b.status !== 'completed';
+
   return `
-    <details class="order-item${isRunning ? ' is-running' : ''}" data-kind="booking" data-id="${b.id}" data-key="${key}"${isOpen ? ' open' : ''}>
+    <details class="order-item${isRunning ? ' is-running' : ''}${b.status === 'on_hold' ? ' is-hold' : ''}" data-kind="booking" data-id="${b.id}" data-key="${key}"${isOpen ? ' open' : ''}>
       <summary>
         <span class="order-serial">#${serial}</span>
         <div class="order-summary-main">
@@ -331,8 +335,14 @@ function renderBookingItem(b: BookingRow, serial: number, isRunning: boolean): s
           </label>
           <div class="order-control-btns">
             <button type="button" class="chip-link save" data-action="save-note">Save note</button>
-            <button type="button" class="chip-link del" data-action="delete">Delete</button>
           </div>
+        </div>
+        <div class="order-quick-actions">
+          <button type="button" class="chip-link edit" data-action="edit">Customize / Edit</button>
+          ${canHold ? `<button type="button" class="chip-link hold" data-action="hold">Hold</button>` : ''}
+          ${canResume ? `<button type="button" class="chip-link resume" data-action="resume">Resume</button>` : ''}
+          ${canCancel ? `<button type="button" class="chip-link cancel" data-action="cancel">Cancel</button>` : ''}
+          <button type="button" class="chip-link del" data-action="delete">Delete</button>
         </div>
       </div>
     </details>`;
@@ -520,7 +530,7 @@ function renderOrdersView(): string {
 
   const running = rows.filter((b) => ACTIVE_BOOKING_STATUSES.has(b.status));
   const finished = rows.filter((b) => !ACTIVE_BOOKING_STATUSES.has(b.status));
-  const statuses = ['', 'pending', 'confirmed', 'assigned', 'in_progress', 'completed', 'cancelled'];
+  const statuses = ['', 'pending', 'confirmed', 'assigned', 'in_progress', 'on_hold', 'completed', 'cancelled'];
 
   return `
     <div class="crm-seg-switch" role="tablist" aria-label="Orders or Inquiries">
@@ -530,8 +540,9 @@ function renderOrdersView(): string {
     <div class="crm-view-head">
       <div>
         <h1>Orders (${rows.length})</h1>
-        <p>Click any order to view full details, Call/WhatsApp, change status, or save notes.</p>
+        <p>Create, edit, hold, cancel, or delete orders anytime.</p>
       </div>
+      <button type="button" class="btn crm-new-order-btn" data-open-new-order>+ New Order</button>
     </div>
     <div class="admin-toolbar">
       <div class="admin-filters">
@@ -1115,10 +1126,73 @@ viewRoot?.addEventListener('click', async (e) => {
     return;
   }
 
+  if (btn.hasAttribute('data-open-new-order')) {
+    openOrderModal(null);
+    return;
+  }
+
   const item = btn.closest<HTMLElement>('details.order-item[data-id]');
   if (!item) return;
   const kind = item.dataset.kind === 'inquiry' ? 'inquiries' : 'bookings';
   const id = item.dataset.id;
+
+  if (btn.dataset.action === 'edit' && kind === 'bookings') {
+    const row = state.overview?.bookings.find((b) => String(b.id) === String(id));
+    if (row) openOrderModal(row);
+    return;
+  }
+
+  if (btn.dataset.action === 'hold' && kind === 'bookings') {
+    if (item.dataset.key) state.openKeys.add(item.dataset.key);
+    const res = await fetch(`/api/admin/bookings/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ status: 'on_hold' }),
+    });
+    if (res.ok) {
+      toast('Order placed on hold.');
+      await loadOverview();
+    } else {
+      toast('Could not hold order.', true);
+    }
+    return;
+  }
+
+  if (btn.dataset.action === 'resume' && kind === 'bookings') {
+    if (item.dataset.key) state.openKeys.add(item.dataset.key);
+    const res = await fetch(`/api/admin/bookings/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ status: 'confirmed' }),
+    });
+    if (res.ok) {
+      toast('Order resumed (confirmed).');
+      await loadOverview();
+    } else {
+      toast('Could not resume order.', true);
+    }
+    return;
+  }
+
+  if (btn.dataset.action === 'cancel' && kind === 'bookings') {
+    if (!confirm('Cancel this order?')) return;
+    if (item.dataset.key) state.openKeys.add(item.dataset.key);
+    const res = await fetch(`/api/admin/bookings/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ status: 'cancelled' }),
+    });
+    if (res.ok) {
+      toast('Order cancelled.');
+      await loadOverview();
+    } else {
+      toast('Could not cancel order.', true);
+    }
+    return;
+  }
 
   if (btn.dataset.action === 'save-note') {
     const noteEl = item.querySelector<HTMLInputElement>('input[data-action="note"]');
@@ -1143,6 +1217,157 @@ viewRoot?.addEventListener('click', async (e) => {
     } else {
       toast('Could not delete record.', true);
     }
+  }
+});
+
+// ===== Create / Edit Order Modal =====
+const orderModal = document.getElementById('order-modal') as HTMLDialogElement | null;
+const orderModalForm = document.getElementById('order-modal-form') as HTMLFormElement | null;
+const omTitle = document.getElementById('order-modal-title');
+const omSub = document.getElementById('order-modal-sub');
+const omSave = document.getElementById('order-modal-save') as HTMLButtonElement | null;
+const omError = document.getElementById('om-error');
+
+function todayDhakaStr(): string {
+  return new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function setField(id: string, val: string) {
+  const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
+  if (el) el.value = val;
+}
+
+function ensureSelectOption(id: string, value: string) {
+  const sel = document.getElementById(id) as HTMLSelectElement | null;
+  if (!sel || !value) return;
+  const exists = Array.from(sel.options).some((opt) => opt.value === value);
+  if (!exists) {
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = value;
+    sel.appendChild(opt);
+  }
+  sel.value = value;
+}
+
+function openOrderModal(booking: BookingRow | null) {
+  if (!orderModal || !orderModalForm) return;
+  if (omError) omError.hidden = true;
+  orderModalForm.reset();
+
+  if (booking) {
+    if (omTitle) omTitle.textContent = `Edit ${fmtOrderRef(booking.reference_code)}`;
+    if (omSub) omSub.textContent = 'Customize any order detail and save changes.';
+    if (omSave) omSave.textContent = 'Save Changes';
+    setField('om-id', String(booking.id));
+    setField('om-name', booking.name);
+    setField('om-phone', booking.phone);
+    ensureSelectOption('om-service', booking.service);
+    setField('om-area', booking.area);
+    setField('om-status', booking.status);
+    setField('om-address', booking.address);
+    setField('om-date', booking.visit_date);
+    ensureSelectOption('om-slot', booking.time_slot);
+    setField('om-frequency', booking.frequency || 'once');
+    setField('om-size', booking.flat_size || '');
+    setField('om-package', booking.package_name || '');
+    setField('om-total', booking.estimated_total !== null && booking.estimated_total !== undefined ? String(booking.estimated_total) : '');
+    setField('om-promo', booking.promo_code || '');
+    setField('om-lang', booking.lang || 'bn');
+    setField('om-note', booking.note || '');
+    setField('om-admin-note', booking.admin_note || '');
+  } else {
+    if (omTitle) omTitle.textContent = 'Create New Order';
+    if (omSub) omSub.textContent = 'Add a booking on behalf of a customer.';
+    if (omSave) omSave.textContent = 'Create Order';
+    setField('om-id', '');
+    setField('om-status', 'confirmed');
+    setField('om-date', state.overview?.today || todayDhakaStr());
+    setField('om-slot', 'Morning');
+    setField('om-frequency', 'once');
+    setField('om-lang', 'bn');
+  }
+  orderModal.showModal();
+}
+
+function closeOrderModal() {
+  orderModal?.close();
+}
+
+document.getElementById('order-modal-close')?.addEventListener('click', closeOrderModal);
+document.getElementById('order-modal-cancel')?.addEventListener('click', closeOrderModal);
+orderModal?.addEventListener('click', (e) => {
+  if (e.target === orderModal) closeOrderModal();
+});
+
+orderModalForm?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (omError) omError.hidden = true;
+  const fd = new FormData(orderModalForm);
+  const editId = String(fd.get('id') || '').trim();
+  const rawTotal = String(fd.get('estimated_total') || '').trim();
+
+  const payload = {
+    name: String(fd.get('name') || '').trim(),
+    phone: String(fd.get('phone') || '').trim(),
+    service: String(fd.get('service') || '').trim(),
+    area: String(fd.get('area') || '').trim(),
+    status: String(fd.get('status') || 'confirmed'),
+    address: String(fd.get('address') || '').trim(),
+    visit_date: String(fd.get('visit_date') || '').trim(),
+    time_slot: String(fd.get('time_slot') || 'Morning'),
+    frequency: String(fd.get('frequency') || 'once'),
+    flat_size: String(fd.get('flat_size') || ''),
+    package_name: String(fd.get('package_name') || ''),
+    estimated_total: rawTotal === '' ? null : Number(rawTotal),
+    promo_code: String(fd.get('promo_code') || '').trim(),
+    lang: String(fd.get('lang') || 'bn'),
+    note: String(fd.get('note') || '').trim(),
+    admin_note: String(fd.get('admin_note') || '').trim(),
+  };
+
+  if (payload.name.length < 2 || !payload.phone || !payload.service || !payload.area || payload.address.length < 3 || !payload.visit_date) {
+    if (omError) {
+      omError.hidden = false;
+      omError.textContent = 'Please fill in Customer Name, Mobile, Service, Area, Address, and Visit Date.';
+    }
+    return;
+  }
+
+  if (omSave) omSave.disabled = true;
+  try {
+    const url = editId ? `/api/admin/bookings/${editId}` : '/api/admin/bookings';
+    const method = editId ? 'PATCH' : 'POST';
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json()) as { ok: boolean; message?: string; referenceCode?: string };
+    if (!res.ok || !data.ok) {
+      if (omError) {
+        omError.hidden = false;
+        omError.textContent = data.message || 'Could not save order. Please check all fields.';
+      }
+      return;
+    }
+    closeOrderModal();
+    if (editId) {
+      state.openKeys.add(`booking:${editId}`);
+      toast('Order updated successfully.');
+    } else {
+      toast(`New Order #${data.referenceCode || ''} created!`);
+      state.view = 'orders';
+    }
+    await loadOverview();
+  } catch {
+    if (omError) {
+      omError.hidden = false;
+      omError.textContent = 'Network error. Please try again.';
+    }
+  } finally {
+    if (omSave) omSave.disabled = false;
   }
 });
 

@@ -10,7 +10,7 @@ import {
 
 export const prerender = false;
 
-const ACTIVE_STATUSES = new Set(['pending', 'confirmed', 'assigned', 'in_progress']);
+const ACTIVE_STATUSES = new Set(['pending', 'confirmed', 'assigned', 'in_progress', 'on_hold']);
 
 interface BookingRow {
   reference_code: string;
@@ -61,7 +61,7 @@ export const GET: APIRoute = async ({ request, url }) => {
     // Order running/active bookings first, then completed/cancelled, newest first within each group.
     const orderSql = `
       ORDER BY
-        CASE WHEN status IN ('pending', 'confirmed', 'assigned', 'in_progress') THEN 0 ELSE 1 END ASC,
+        CASE WHEN status IN ('pending', 'confirmed', 'assigned', 'in_progress', 'on_hold') THEN 0 ELSE 1 END ASC,
         created_at DESC
     `;
 

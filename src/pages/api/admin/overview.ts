@@ -157,14 +157,14 @@ export const GET: APIRoute = async ({ request }) => {
     let pendingCount = 0;
     let activeCount = 0;
     let completedCount = 0;
-    const activeStatuses = new Set(['pending', 'confirmed', 'assigned', 'in_progress']);
+    const activeStatuses = new Set(['pending', 'confirmed', 'assigned', 'in_progress', 'on_hold']);
 
     for (const b of bookings) {
       const val = typeof b.estimated_total === 'number' ? b.estimated_total : 0;
       const bDate = toDhakaDateStr(b.created_at);
 
       if (b.status === 'pending') pendingCount++;
-      if (b.status === 'confirmed' || b.status === 'assigned' || b.status === 'in_progress') activeCount++;
+      if (b.status === 'confirmed' || b.status === 'assigned' || b.status === 'in_progress' || b.status === 'on_hold') activeCount++;
       if (b.status === 'completed') completedCount++;
 
       // Period aggregation (based on created_at in Dhaka time)

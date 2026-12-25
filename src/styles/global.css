@@ -882,6 +882,7 @@ input[type="checkbox"] { width: 1.2rem; min-height: 1.2rem; accent-color: var(--
 .status-badge[data-status="cancelled"] { background: #fdecea; color: #b3261e; }
 .status-badge[data-status="in_progress"],
 .status-badge[data-status="confirmed"] { background: #fef3c7; color: #92400e; }
+.status-badge[data-status="on_hold"] { background: #e0f2fe; color: #075985; }
 .estimate-box {
   margin-top: 1.2rem;
   border: 2px solid var(--deep);

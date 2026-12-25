@@ -2,8 +2,15 @@
 import '../styles/global.css';
 import '../styles/admin.css';
 import { SITE } from '../config/site';
+import { SERVICE_CATEGORIES } from '../config/services';
 
 export const prerender = true;
+
+const LEGACY_SERVICES = [
+  { slug: 'regular-cleaning', name: 'Regular home cleaning (Essential)' },
+  { slug: 'deep-cleaning', name: 'Deep cleaning (Deep Pro)' },
+  { slug: 'bedroom-cleaning', name: 'Bedroom cleaning' },
+];
 ---
 
 <!doctype html>
@@ -151,6 +158,139 @@ export const prerender = true;
         </nav>
       </section>
     </main>
+
+    <dialog id="order-modal" class="crm-modal" aria-labelledby="order-modal-title">
+      <form id="order-modal-form" class="crm-modal-card" novalidate>
+        <div class="crm-modal-head">
+          <div>
+            <h2 id="order-modal-title">New Order</h2>
+            <p id="order-modal-sub" class="muted">Create a booking on behalf of a customer.</p>
+          </div>
+          <button type="button" id="order-modal-close" class="crm-modal-x" aria-label="Close modal">×</button>
+        </div>
+
+        <input type="hidden" name="id" id="om-id" value="" />
+
+        <div class="crm-modal-body">
+          <div class="crm-form-grid">
+            <label>
+              Customer Name *
+              <input type="text" name="name" id="om-name" required minlength="2" maxlength="100" placeholder="e.g. Rahim Uddin" />
+            </label>
+            <label>
+              Mobile Number *
+              <input type="tel" name="phone" id="om-phone" required placeholder="01XXXXXXXXX" />
+            </label>
+            <label class="span-2">
+              Service *
+              <select name="service" id="om-service" required>
+                <option value="">Choose a service</option>
+                {SERVICE_CATEGORIES.map((cat) => (
+                  <optgroup label={cat.titleEn}>
+                    {cat.items.map((item) => (
+                      <option value={item.slug}>{item.nameEn}</option>
+                    ))}
+                    {cat.id === 'residential' &&
+                      LEGACY_SERVICES.map((leg) => (
+                        <option value={leg.slug}>{leg.name}</option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            <label>
+              Area *
+              <input type="text" name="area" id="om-area" required placeholder="e.g. Mirpur, Dhanmondi" />
+            </label>
+            <label>
+              Order Status
+              <select name="status" id="om-status">
+                <option value="pending">Pending</option>
+                <option value="confirmed" selected>Confirmed</option>
+                <option value="assigned">Assigned</option>
+                <option value="in_progress">In progress</option>
+                <option value="on_hold">On hold</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </label>
+            <label class="span-2">
+              Full Address *
+              <input type="text" name="address" id="om-address" required placeholder="House, road, flat/floor" />
+            </label>
+            <label>
+              Visit Date *
+              <input type="date" name="visit_date" id="om-date" required />
+            </label>
+            <label>
+              Time Slot *
+              <select name="time_slot" id="om-slot" required>
+                <option value="Morning">Morning (9 AM – 12 PM)</option>
+                <option value="Afternoon">Afternoon (12 PM – 4 PM)</option>
+                <option value="Evening">Evening (4 PM – 7 PM)</option>
+              </select>
+            </label>
+            <label>
+              Frequency
+              <select name="frequency" id="om-frequency">
+                <option value="once">One-time</option>
+                <option value="weekly">Weekly (10% off)</option>
+                <option value="monthly">Monthly (5% off)</option>
+              </select>
+            </label>
+            <label>
+              Flat Size (optional)
+              <select name="flat_size" id="om-size">
+                <option value="">Not specified</option>
+                <option value="1">1 bed flat</option>
+                <option value="2">2 bed flat</option>
+                <option value="3">3 bed flat</option>
+                <option value="4">4 bed flat</option>
+                <option value="5">Duplex</option>
+              </select>
+            </label>
+            <label>
+              Package (optional)
+              <select name="package_name" id="om-package">
+                <option value="">None / Custom</option>
+                <option value="essential">Essential</option>
+                <option value="complete">Complete</option>
+                <option value="deep">Deep Pro</option>
+              </select>
+            </label>
+            <label>
+              Price / Total (৳)
+              <input type="number" name="estimated_total" id="om-total" min="0" step="1" placeholder="Auto-calc if blank" />
+            </label>
+            <label>
+              Promo Code
+              <input type="text" name="promo_code" id="om-promo" placeholder="e.g. GC10" />
+            </label>
+            <label>
+              Language
+              <select name="lang" id="om-lang">
+                <option value="bn">Bangla</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+            <label class="span-2">
+              Customer Note
+              <input type="text" name="note" id="om-note" placeholder="Special instructions from customer..." />
+            </label>
+            <label class="span-2">
+              Internal Admin Note
+              <input type="text" name="admin_note" id="om-admin-note" placeholder="Assigned crew, payment note, etc." />
+            </label>
+          </div>
+          <div id="om-error" class="note bad" role="alert" hidden></div>
+        </div>
+
+        <div class="crm-modal-foot">
+          <button type="button" id="order-modal-cancel" class="btn ghost">Cancel</button>
+          <button type="submit" id="order-modal-save" class="btn">Create Order</button>
+        </div>
+      </form>
+    </dialog>
 
     <div id="admin-toast" class="admin-toast" role="status" aria-live="polite" hidden></div>
 

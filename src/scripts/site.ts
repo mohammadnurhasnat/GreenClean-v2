@@ -556,6 +556,7 @@ document.querySelectorAll<HTMLElement>('[data-live-tracker]').forEach((root) => 
     confirmed: { en: 'Confirmed', bn: 'নিশ্চিত' },
     assigned: { en: 'Crew assigned', bn: 'টিম নির্ধারিত' },
     in_progress: { en: 'In progress', bn: 'কাজ চলছে' },
+    on_hold: { en: 'On hold', bn: 'হোল্ড করা' },
     completed: { en: 'Completed', bn: 'সম্পন্ন' },
     cancelled: { en: 'Cancelled', bn: 'বাতিল' },
   };
@@ -743,7 +744,7 @@ document.querySelectorAll<HTMLElement>('[data-live-tracker]').forEach((root) => 
         return;
       }
 
-      const activeStatuses = new Set(['pending', 'confirmed', 'assigned', 'in_progress']);
+      const activeStatuses = new Set(['pending', 'confirmed', 'assigned', 'in_progress', 'on_hold']);
       const activeRows = rows.filter((b) => b.isActive ?? activeStatuses.has(b.status));
       const pastRows = rows.filter((b) => !(b.isActive ?? activeStatuses.has(b.status)));
 

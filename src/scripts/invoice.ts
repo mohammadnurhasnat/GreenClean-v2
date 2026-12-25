@@ -67,13 +67,28 @@ function amountInWords(num: number): string {
   return s.charAt(0).toUpperCase() + s.slice(1) + ' taka only.';
 }
 
-function loadImage(src: string): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
+function drawWordmark(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  align: CanvasTextAlign = 'left',
+  greenColor = '#00555a',
+  orangeColor = '#f7862b',
+): number {
+  ctx.save();
+  ctx.font = `700 ${size}px "Figtree Variable", Arial, sans-serif`;
+  ctx.textAlign = 'left';
+  const gw = ctx.measureText('Green').width;
+  const cw = ctx.measureText('Clean').width;
+  const total = gw + cw;
+  const startX = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
+  ctx.fillStyle = greenColor;
+  ctx.fillText('Green', startX, y);
+  ctx.fillStyle = orangeColor;
+  ctx.fillText('Clean', startX + gw, y);
+  ctx.restore();
+  return total;
 }
 
 function wrapText(
@@ -155,6 +170,14 @@ function canvasToPdfBlob(canvas: HTMLCanvasElement): Blob {
 }
 
 export async function downloadInvoicePdf(data: InvoiceData): Promise<void> {
+  if (document.fonts?.ready) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // ignore font loading failures
+    }
+  }
+
   const W = 1240;
   const H = 1754;
   const canvas = document.createElement('canvas');
@@ -168,38 +191,20 @@ export async function downloadInvoicePdf(data: InvoiceData): Promise<void> {
   const L = 90;
   const R = W - 90;
 
-  // Watermark
+  // Watermark (matching website GreenClean wordmark)
   ctx.save();
   ctx.translate(W / 2, H * 0.46);
   ctx.rotate(-Math.PI / 6);
-  ctx.font = '800 185px Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(14,26,20,0.07)';
-  ctx.fillText('Green●Clean', 0, 60);
+  drawWordmark(ctx, 0, 60, 180, 'center', 'rgba(0,85,90,0.065)', 'rgba(247,134,43,0.065)');
   ctx.restore();
 
-  // Logo
-  const img = await loadImage('/images/invoice-logo.jpg');
-  if (img && img.naturalWidth > 0) {
-    ctx.drawImage(img, L, 72, 118, (118 * img.naturalHeight) / img.naturalWidth);
-  }
+  // Brand wordmark header (replaces default logo image, matches website top bar)
+  drawWordmark(ctx, L, 122, 62, 'left');
 
-  // Brand header
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#0e1a14';
-  ctx.font = '800 50px Arial, sans-serif';
-  ctx.fillText('Green', L + 136, 118);
-  const gw = ctx.measureText('Green').width;
-  ctx.fillStyle = '#ff5a1f';
-  ctx.beginPath();
-  ctx.arc(L + 136 + gw + 16, 102, 11, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#0e1a14';
-  ctx.fillText('Clean', L + 136 + gw + 34, 118);
-
   ctx.font = '23px Georgia, serif';
   ctx.fillStyle = '#43534a';
-  ctx.fillText('House Cleaning & Pest Control, Dhaka', L + 136, 152);
+  ctx.fillText('House Cleaning & Pest Control, Dhaka', L, 158);
 
   // Contact info
   ctx.textAlign = 'right';
@@ -370,12 +375,29 @@ export async function downloadInvoicePdf(data: InvoiceData): Promise<void> {
   ctx.fillStyle = '#0e1a14';
   ctx.textAlign = 'center';
   ctx.fillText('Customer', L + 195, y + 38);
-  ctx.fillText('GreenClean', R - 195, y + 38);
+  drawWordmark(ctx, R - 195, y + 38, 25, 'center');
   y += 118;
 
-  ctx.fillStyle = '#0a7a5c';
+  // Thank-you line with website-styled GreenClean wordmark
+  ctx.save();
+  const tyPrefix = 'Thank you for choosing ';
+  const tySuffix = '.';
   ctx.font = '26px Georgia, serif';
-  ctx.fillText('Thank you for choosing GreenClean.', W / 2, y);
+  const pw = ctx.measureText(tyPrefix).width;
+  const sw = ctx.measureText(tySuffix).width;
+  ctx.font = '700 26px "Figtree Variable", Arial, sans-serif';
+  const ww = ctx.measureText('Green').width + ctx.measureText('Clean').width;
+  const startX = W / 2 - (pw + ww + sw) / 2;
+
+  ctx.textAlign = 'left';
+  ctx.font = '26px Georgia, serif';
+  ctx.fillStyle = '#00555a';
+  ctx.fillText(tyPrefix, startX, y);
+  drawWordmark(ctx, startX + pw, y, 26, 'left');
+  ctx.font = '26px Georgia, serif';
+  ctx.fillStyle = '#00555a';
+  ctx.fillText(tySuffix, startX + pw + ww, y);
+  ctx.restore();
 
   // Trigger download
   const blob = canvasToPdfBlob(canvas);

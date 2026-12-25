@@ -895,35 +895,110 @@ document.querySelectorAll<HTMLElement>('[data-live-tracker]').forEach((root) => 
   start();
 })();
 
-// ===== 11. Service Catalog Category Filter Tabs =====
+// ===== 11. Service Catalog Live Search & Category Filter Tabs =====
 document.querySelectorAll<HTMLElement>('[data-service-catalog]').forEach((catalog) => {
   const tabs = Array.from(catalog.querySelectorAll<HTMLButtonElement>('[data-cat-filter]'));
   const groups = Array.from(catalog.querySelectorAll<HTMLElement>('[data-cat-group]'));
+  const searchInput = catalog.querySelector<HTMLInputElement>('[data-svc-search]');
+  const clearBtn = catalog.querySelector<HTMLButtonElement>('[data-svc-clear]');
+  const statusEl = catalog.querySelector<HTMLElement>('[data-svc-status]');
+  const emptyEl = catalog.querySelector<HTMLElement>('[data-svc-empty]');
+  const resetBtn = catalog.querySelector<HTMLButtonElement>('[data-svc-reset]');
   if (!tabs.length || !groups.length) return;
 
-  const selectCategory = (catId: string, activeTab?: HTMLButtonElement) => {
+  const isBn = catalog.dataset.lang === 'bn';
+  const totalCount = Number(catalog.dataset.total || 0);
+  const bnNum = (n: number) =>
+    isBn ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]) : String(n);
+
+  let activeCat = 'all';
+
+  const applyFilters = () => {
+    const query = (searchInput?.value || '').trim().toLowerCase();
+    const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+    const searching = tokens.length > 0;
+
+    if (clearBtn) clearBtn.hidden = !searching;
+
+    let visibleTotal = 0;
+    for (const grp of groups) {
+      const catId = grp.dataset.catGroup || '';
+      const cards = Array.from(grp.querySelectorAll<HTMLElement>('[data-svc-card]'));
+      const countEl = grp.querySelector<HTMLElement>('[data-cat-count]');
+
+      if (!searching) {
+        const showGroup = activeCat === 'all' || catId === activeCat;
+        grp.hidden = !showGroup;
+        for (const card of cards) card.hidden = false;
+        if (countEl) countEl.textContent = bnNum(cards.length);
+        if (showGroup) visibleTotal += cards.length;
+        continue;
+      }
+
+      let groupMatches = 0;
+      for (const card of cards) {
+        const hay = card.dataset.search || '';
+        const matched = tokens.every((t) => hay.includes(t));
+        card.hidden = !matched;
+        if (matched) groupMatches++;
+      }
+      grp.hidden = groupMatches === 0;
+      if (countEl) countEl.textContent = bnNum(groupMatches);
+      visibleTotal += groupMatches;
+    }
+
     for (const tab of tabs) {
-      const selected = tab.dataset.catFilter === catId;
+      const selected = !searching && tab.dataset.catFilter === activeCat;
       tab.setAttribute('aria-selected', String(selected));
     }
-    for (const grp of groups) {
-      const show = catId === 'all' || grp.dataset.catGroup === catId;
-      grp.hidden = !show;
+
+    if (statusEl) {
+      if (searching) {
+        statusEl.hidden = false;
+        statusEl.textContent = isBn
+          ? `${bnNum(totalCount)}টির মধ্যে ${bnNum(visibleTotal)}টি সার্ভিস পাওয়া গেছে`
+          : `Showing ${visibleTotal} of ${totalCount} services`;
+      } else {
+        statusEl.hidden = true;
+        statusEl.textContent = '';
+      }
     }
-    activeTab?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+
+    if (emptyEl) emptyEl.hidden = !(searching && visibleTotal === 0);
   };
 
   for (const tab of tabs) {
     tab.addEventListener('click', () => {
-      const catId = tab.dataset.catFilter || 'all';
-      selectCategory(catId, tab);
+      activeCat = tab.dataset.catFilter || 'all';
+      if (searchInput && searchInput.value) searchInput.value = '';
+      applyFilters();
+      tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     });
   }
+
+  searchInput?.addEventListener('input', applyFilters);
+
+  const clearSearch = () => {
+    if (searchInput) {
+      searchInput.value = '';
+      searchInput.focus();
+    }
+    applyFilters();
+  };
+  clearBtn?.addEventListener('click', clearSearch);
+  resetBtn?.addEventListener('click', () => {
+    activeCat = 'all';
+    clearSearch();
+  });
 
   // Optional ?cat=<id> deep-link support
   const paramCat = new URLSearchParams(location.search).get('cat');
   if (paramCat) {
     const match = tabs.find((t) => t.dataset.catFilter === paramCat);
-    if (match) selectCategory(paramCat, match);
+    if (match) {
+      activeCat = paramCat;
+      applyFilters();
+      match.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
   }
 });

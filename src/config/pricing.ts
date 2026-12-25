@@ -85,8 +85,8 @@ export const PROMO_CODES = {
 
 export const FREQUENCY_DISCOUNT: Record<FrequencyId, number> = {
   once: 0,
-  weekly: 5,
-  monthly: 10,
+  weekly: 10,
+  monthly: 5,
 };
 
 export function calculateBookingQuote(input: {

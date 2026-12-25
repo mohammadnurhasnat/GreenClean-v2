@@ -452,6 +452,69 @@ header.top .btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font-size: 0.92re
 .catalog-head { margin-bottom: 1.05rem; }
 .catalog-head h2 { margin-bottom: 0.25rem; }
 .catalog-sub { margin: 0; font-size: 0.98rem; }
+
+/* Service Catalog Live Search Bar */
+.svc-search-wrap { margin: 0 0 0.9rem; max-width: 36rem; }
+.svc-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  background: #fff;
+  border: 1.5px solid #b9dad7;
+  border-radius: 999px;
+  padding: 0.25rem 0.5rem 0.25rem 0.95rem;
+  min-height: 3rem;
+  box-shadow: 0 4px 14px #00555a0d;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.svc-search-bar:focus-within {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px #f7862b26, 0 6px 18px #00555a14;
+}
+.svc-search-ic { width: 1.15rem; height: 1.15rem; color: var(--deep); flex-shrink: 0; }
+.svc-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 500 0.98rem/1.4 var(--body);
+  padding: 0.4rem 0;
+  min-height: 0;
+  outline: none;
+}
+.svc-search-input::placeholder { color: #547073; }
+.svc-search-input::-webkit-search-cancel-button { display: none; }
+.svc-search-clear {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mist);
+  color: var(--deep);
+  font: 700 1.2rem/1 var(--body);
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.svc-search-clear:hover { background: var(--band-bg); }
+.svc-search-status {
+  margin: 0.42rem 0 0 0.35rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--deep);
+}
+.svc-empty {
+  background: #fff;
+  border: 1px solid #b9dad7;
+  border-radius: 12px;
+  padding: 1.6rem 1.2rem;
+  text-align: center;
+  margin-top: 0.6rem;
+}
+.svc-empty p { margin: 0 auto 0.9rem; color: var(--muted); }
+
 .cat-tabs {
   display: flex;
   flex-wrap: wrap;

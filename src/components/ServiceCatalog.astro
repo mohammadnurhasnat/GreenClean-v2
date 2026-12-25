@@ -16,17 +16,45 @@ const defaultHeading = isBn ? 'আমাদের সার্ভিসসমূ
 const callLabel = isBn ? 'দামের জন্য কল' : 'Call for price';
 const bookLabel = isBn ? 'বুক করুন' : 'Book now';
 const allLabel = isBn ? `সব সার্ভিস (${bnNum(TOTAL_SERVICE_COUNT)})` : `All (${TOTAL_SERVICE_COUNT})`;
+const searchPlaceholder = isBn
+  ? 'সার্ভিস খুঁজুন... (যেমন: সোফা, কিচেন, এসি, ট্যাংক)'
+  : 'Search services... (e.g. sofa, kitchen, AC, tank)';
 ---
 
-<section class="catalog-section" id="services" data-service-catalog>
+<section class="catalog-section" id="services" data-service-catalog data-lang={lang} data-total={TOTAL_SERVICE_COUNT}>
   <div class="wrap">
     <div class="catalog-head">
       <h2>{heading || defaultHeading}</h2>
       <p class="muted catalog-sub">
         {isBn
-          ? `${bnNum(SERVICE_CATEGORIES.length)}টি ক্যাটাগরিতে মোট ${bnNum(TOTAL_SERVICE_COUNT)}টি প্রফেশনাল ক্লিনিং সার্ভিস। ক্যাটাগরি বেছে সহজেই খুঁজুন।`
-          : `${TOTAL_SERVICE_COUNT} professional cleaning services across ${SERVICE_CATEGORIES.length} categories. Filter by category or book directly.`}
+          ? `${bnNum(SERVICE_CATEGORIES.length)}টি ক্যাটাগরিতে মোট ${bnNum(TOTAL_SERVICE_COUNT)}টি সার্ভিস — নাম লিখে খুঁজুন বা ক্যাটাগরি বেছে নিন।`
+          : `${TOTAL_SERVICE_COUNT} services across ${SERVICE_CATEGORIES.length} categories — search instantly or filter by category.`}
       </p>
+    </div>
+
+    <div class="svc-search-wrap">
+      <div class="svc-search-bar">
+        <svg class="svc-search-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          type="search"
+          class="svc-search-input"
+          data-svc-search
+          autocomplete="off"
+          placeholder={searchPlaceholder}
+          aria-label={isBn ? 'সার্ভিস খুঁজুন' : 'Search services'}
+        />
+        <button
+          type="button"
+          class="svc-search-clear"
+          data-svc-clear
+          aria-label={isBn ? 'সার্চ মুছুন' : 'Clear search'}
+          hidden
+        >×</button>
+      </div>
+      <p class="svc-search-status" data-svc-status role="status" aria-live="polite" hidden></p>
     </div>
 
     <div class="cat-tabs" role="tablist" aria-label={isBn ? 'সার্ভিস ক্যাটাগরি' : 'Service categories'}>
@@ -47,10 +75,10 @@ const allLabel = isBn ? `সব সার্ভিস (${bnNum(TOTAL_SERVICE_COU
     </div>
 
     {SERVICE_CATEGORIES.map((cat) => (
-      <div class="cat-group" data-cat-group={cat.id}>
+      <div class="cat-group" data-cat-group={cat.id} data-cat-total={cat.items.length}>
         <h3 class="svcg">
           <span>{isBn ? cat.titleBn : cat.titleEn}</span>
-          <small class="svcg-count">{bnNum(cat.items.length)}</small>
+          <small class="svcg-count" data-cat-count>{bnNum(cat.items.length)}</small>
         </h3>
         <ul class="list svc">
           {cat.items.map((item) => {
@@ -59,8 +87,21 @@ const allLabel = isBn ? `সব সার্ভিস (${bnNum(TOTAL_SERVICE_COU
             const priceText = item.priceFrom
               ? `${formatBdt(item.priceFrom, lang)}+`
               : callLabel;
+            const searchIndex = [
+              item.nameEn,
+              item.nameBn,
+              item.descEn,
+              item.descBn,
+              item.slug.replace(/-/g, ' '),
+              cat.titleEn,
+              cat.titleBn,
+              cat.shortEn,
+              cat.shortBn,
+            ]
+              .join(' ')
+              .toLowerCase();
             return (
-              <li>
+              <li data-svc-card data-search={searchIndex}>
                 <h3>
                   <a href={titleHref}>{isBn ? item.nameBn : item.nameEn}</a>
                 </h3>
@@ -77,5 +118,16 @@ const allLabel = isBn ? `সব সার্ভিস (${bnNum(TOTAL_SERVICE_COU
         </ul>
       </div>
     ))}
+
+    <div class="svc-empty" data-svc-empty hidden>
+      <p>
+        {isBn
+          ? 'এই নামে কোনো সার্ভিস পাওয়া যায়নি। অন্য কিছু লিখে চেষ্টা করুন বা কল করুন।'
+          : 'No matching services found. Try another keyword or call us directly.'}
+      </p>
+      <button type="button" class="btn ghost" data-svc-reset>
+        {isBn ? 'সব সার্ভিস দেখুন' : 'Show all services'}
+      </button>
+    </div>
   </div>
 </section>

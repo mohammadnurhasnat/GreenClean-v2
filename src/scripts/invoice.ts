@@ -74,7 +74,7 @@ function drawWordmark(
   size: number,
   align: CanvasTextAlign = 'left',
   greenColor = '#00555a',
-  orangeColor = '#f7862b',
+  orangeColor = '#ef533d',
 ): number {
   ctx.save();
   ctx.font = `700 ${size}px "Figtree Variable", Arial, sans-serif`;
@@ -215,7 +215,7 @@ export async function downloadInvoicePdf(data: InvoiceData): Promise<void> {
   ctx.fillText('256/1, Shah Ali Bag, Mirpur 1, Dhaka 1216', R, 156);
 
   // Orange accent divider
-  ctx.fillStyle = '#ff5a1f';
+  ctx.fillStyle = '#ef533d';
   ctx.fillRect(L, 196, R - L, 3);
 
   // Invoice title + meta
@@ -302,7 +302,7 @@ export async function downloadInvoicePdf(data: InvoiceData): Promise<void> {
     y += 44;
 
     if (data.discount > 0) {
-      ctx.fillStyle = '#ff5a1f';
+      ctx.fillStyle = '#ef533d';
       ctx.textAlign = 'left';
       ctx.fillText(`Discount${data.discountLabel ? ` (${data.discountLabel})` : ''}`, tx, y);
       ctx.textAlign = 'right';
@@ -326,7 +326,7 @@ export async function downloadInvoicePdf(data: InvoiceData): Promise<void> {
     ctx.fillText(money(data.total), R, y);
     y += 50;
 
-    ctx.fillStyle = '#ff5a1f';
+    ctx.fillStyle = '#ef533d';
     ctx.font = '700 25px Georgia, serif';
     ctx.textAlign = 'left';
     ctx.fillText('Due', tx, y);
@@ -339,7 +339,7 @@ export async function downloadInvoicePdf(data: InvoiceData): Promise<void> {
     ctx.textAlign = 'left';
     y = wrapText(ctx, `Amount in words: ${amountInWords(data.total)}`, L, y, R - L, 34) + 46;
   } else {
-    ctx.fillStyle = '#ff5a1f';
+    ctx.fillStyle = '#ef533d';
     ctx.font = '700 26px Georgia, serif';
     ctx.textAlign = 'right';
     ctx.fillText('Price to be confirmed on call', R, y + 10);
@@ -349,7 +349,7 @@ export async function downloadInvoicePdf(data: InvoiceData): Promise<void> {
   // Note banner
   ctx.fillStyle = '#fff6f1';
   ctx.fillRect(L, y, R - L, 64);
-  ctx.fillStyle = '#ff5a1f';
+  ctx.fillStyle = '#ef533d';
   ctx.fillRect(L, y, 6, 64);
   ctx.fillStyle = '#0e1a14';
   ctx.font = '24px Georgia, serif';

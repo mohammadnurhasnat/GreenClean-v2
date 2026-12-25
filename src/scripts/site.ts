@@ -36,37 +36,44 @@ const lang: 'en' | 'bn' = document.body.dataset.lang === 'bn' ? 'bn' : 'en';
 const sitekey = document.body.dataset.turnstileSitekey || '1x00000000000000000000AA';
 initTracker();
 
-// ===== 1. Mobile Curtain Menu =====
+// ===== 1. Mobile Animated Hamburger Menu =====
 const menuBtn = document.querySelector<HTMLButtonElement>('#menu');
 const menuCloseBtn = document.querySelector<HTMLButtonElement>('#menu-close');
 const navEl = document.querySelector<HTMLElement>('#nav');
+const menuRipple = document.querySelector<HTMLElement>('#menuRipple');
 if (menuBtn && navEl) {
-  const closeMenu = () => {
-    navEl.classList.remove('open');
-    menuBtn.setAttribute('aria-expanded', 'false');
-    document.documentElement.classList.remove('menu-open');
+  let transitionTimer: number | undefined;
+  const triggerRipple = () => {
+    if (!menuRipple) return;
+    menuRipple.classList.remove('animate');
+    void menuRipple.offsetWidth;
+    menuRipple.classList.add('animate');
   };
-  const openMenu = () => {
-    navEl.classList.add('open');
-    menuBtn.setAttribute('aria-expanded', 'true');
-    document.documentElement.classList.add('menu-open');
+  const setMenuState = (isOpen: boolean) => {
+    document.documentElement.classList.add('is-transitioning');
+    window.clearTimeout(transitionTimer);
+    triggerRipple();
+    navEl.classList.toggle('open', isOpen);
+    menuBtn.setAttribute('aria-expanded', String(isOpen));
+    document.documentElement.classList.toggle('menu-open', isOpen);
+    transitionTimer = window.setTimeout(() => {
+      document.documentElement.classList.remove('is-transitioning');
+    }, 360);
   };
-  const toggleMenu = () => {
-    if (navEl.classList.contains('open')) closeMenu();
-    else openMenu();
-  };
-  menuBtn.addEventListener('click', toggleMenu);
+  menuBtn.addEventListener('click', () => setMenuState(true));
   menuCloseBtn?.addEventListener('click', () => {
-    closeMenu();
+    setMenuState(false);
     menuBtn.focus();
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && navEl.classList.contains('open')) {
-      closeMenu();
+      setMenuState(false);
       menuBtn.focus();
     }
   });
-  navEl.querySelectorAll('a').forEach((a) => a.addEventListener('click', closeMenu));
+  navEl.querySelectorAll('a').forEach((a) =>
+    a.addEventListener('click', () => setMenuState(false)),
+  );
 }
 
 // ===== 2. Home Price Finder Chips =====

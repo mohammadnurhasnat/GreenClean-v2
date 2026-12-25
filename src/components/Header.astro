@@ -1,5 +1,5 @@
 ---
-import { NAV_ITEMS, altLangPath, isNavCurrent, type Lang } from '../config/site';
+import { NAV_ITEMS, SITE, altLangPath, isNavCurrent, type Lang } from '../config/site';
 
 interface Props {
   lang: Lang;
@@ -18,40 +18,126 @@ const navItems = NAV_ITEMS[lang];
     <a class="logo" href={homeHref} aria-label="Green Clean Service">
       <span class="wm">Green<b>Clean</b></span>
     </a>
+
     <nav class="main" id="nav" aria-label={lang === 'bn' ? 'প্রধান মেনু' : 'Main navigation'}>
-      <button
-        id="menu-close"
-        class="menu-close"
-        type="button"
-        aria-label={lang === 'bn' ? 'মেনু বন্ধ করুন' : 'Close menu'}
-      >&times;</button>
-      {navItems.map((item) => (
-        <a
-          href={item.href}
-          aria-current={isNavCurrent(currentPath, item.href) ? 'page' : undefined}
-        >
-          <span>{item.label}</span>
-        </a>
-      ))}
-      <a class="navbook" href={bookHref}>
-        <span>{lang === 'bn' ? 'এখনই বুক করুন' : 'Book Now'}</span>
-      </a>
-      <a class="lang" href={alt.href} lang={alt.lang}>
-        <span>{lang === 'bn' ? 'English' : 'বাংলা'}</span>
-      </a>
+      <ul class="nav-list">
+        {navItems.map((item) => (
+          <li>
+            <span class="reveal-mask">
+              <a
+                class="reveal-inner"
+                href={item.href}
+                aria-current={isNavCurrent(currentPath, item.href) ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            </span>
+          </li>
+        ))}
+        <li class="navbook">
+          <span class="reveal-mask">
+            <a
+              class="reveal-inner"
+              href={bookHref}
+              aria-current={isNavCurrent(currentPath, bookHref) ? 'page' : undefined}
+            >
+              {lang === 'bn' ? 'এখনই বুক করুন' : 'Book Now'}
+            </a>
+          </span>
+        </li>
+        <li class="navlang">
+          <span class="reveal-mask">
+            <a class="lang reveal-inner" href={alt.href} lang={alt.lang}>
+              {lang === 'bn' ? 'English' : 'বাংলা'}
+            </a>
+          </span>
+        </li>
+      </ul>
+
+      <div class="menu-footer">
+        <div class="menu-footer-grid">
+          <div>
+            <div class="reveal-mask">
+              <div class="mf-title reveal-inner">{lang === 'bn' ? 'সোশ্যাল' : 'Our Social'}</div>
+            </div>
+            <ul class="mf-links">
+              <li>
+                <span class="reveal-mask">
+                  <a class="reveal-inner" href={SITE.whatsappUrl} target="_blank" rel="noopener noreferrer">
+                    WhatsApp
+                  </a>
+                </span>
+              </li>
+              {SITE.facebookUrl && (
+                <li>
+                  <span class="reveal-mask">
+                    <a class="reveal-inner" href={SITE.facebookUrl} target="_blank" rel="noopener noreferrer">
+                      Facebook
+                    </a>
+                  </span>
+                </li>
+              )}
+              <li>
+                <span class="reveal-mask">
+                  <a class="reveal-inner" href={bookHref}>
+                    {lang === 'bn' ? 'অনলাইন বুকিং' : 'Book Online'}
+                  </a>
+                </span>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <div class="reveal-mask">
+              <div class="mf-title reveal-inner">{lang === 'bn' ? 'যোগাযোগ' : 'Get In Touch'}</div>
+            </div>
+            <div class="mf-links">
+              <span class="reveal-mask">
+                <a class="mf-contact reveal-inner" href={`tel:${SITE.phone}`}>
+                  {SITE.phone}
+                </a>
+              </span>
+              <span class="reveal-mask">
+                <a class="mf-contact reveal-inner" href={SITE.whatsappUrl} target="_blank" rel="noopener noreferrer">
+                  greencleanbd.com
+                </a>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
     </nav>
-    <a class="btn" href={bookHref}>
+
+    <a class="btn desktop-book-btn" href={bookHref}>
       {lang === 'bn' ? 'বুক' : 'Book'}
     </a>
-    <button
-      id="menu"
-      type="button"
-      aria-controls="nav"
-      aria-expanded="false"
-      aria-label={lang === 'bn' ? 'মেনু খুলুন' : 'Open menu'}
-    >
-      <span class="menu-bar" aria-hidden="true"></span>
-      <span class="menu-bar" aria-hidden="true"></span>
-    </button>
+
+    <div class="header-actions">
+      <div class="actions-closed">
+        <button
+          id="menu"
+          class="btn-hamburger"
+          type="button"
+          aria-controls="nav"
+          aria-expanded="false"
+          aria-label={lang === 'bn' ? 'মেনু খুলুন' : 'Open menu'}
+        >
+          <span class="menu-bar" aria-hidden="true"></span>
+          <span class="menu-bar" aria-hidden="true"></span>
+        </button>
+        <a class="btn-hire" href={bookHref}>
+          {lang === 'bn' ? 'বুক' : 'Book'}
+        </a>
+      </div>
+      <button
+        id="menu-close"
+        class="btn-close"
+        type="button"
+        aria-label={lang === 'bn' ? 'মেনু বন্ধ করুন' : 'Close menu'}
+      >
+        {lang === 'bn' ? 'বন্ধ' : 'Close'}
+      </button>
+    </div>
   </div>
 </header>
+<div class="menu-ripple" id="menuRipple" aria-hidden="true"></div>

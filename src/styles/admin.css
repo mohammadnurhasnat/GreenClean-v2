@@ -868,7 +868,7 @@ details.order-item.is-hold .order-serial {
 .crm-form-grid select:focus {
   outline: none;
   border-color: var(--orange);
-  box-shadow: 0 0 0 3px #f7862b26;
+  box-shadow: 0 0 0 3px #ef533d2b;
 }
 .crm-modal-foot {
   display: flex;

@@ -43,16 +43,16 @@ const navEl = document.querySelector<HTMLElement>('#nav');
 const menuRipple = document.querySelector<HTMLElement>('#menuRipple');
 if (menuBtn && navEl) {
   let transitionTimer: number | undefined;
-  const triggerRipple = () => {
+  const triggerRipple = (isOpen: boolean) => {
     if (!menuRipple) return;
-    menuRipple.classList.remove('animate');
+    menuRipple.classList.remove('animate-open', 'animate-close');
     void menuRipple.offsetWidth;
-    menuRipple.classList.add('animate');
+    menuRipple.classList.add(isOpen ? 'animate-open' : 'animate-close');
   };
   const setMenuState = (isOpen: boolean) => {
     document.documentElement.classList.add('is-transitioning');
     window.clearTimeout(transitionTimer);
-    triggerRipple();
+    triggerRipple(isOpen);
     navEl.classList.toggle('open', isOpen);
     menuBtn.setAttribute('aria-expanded', String(isOpen));
     document.documentElement.classList.toggle('menu-open', isOpen);

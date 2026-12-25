@@ -309,28 +309,37 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
     opacity: 0.28;
   }
 
-  /* Subtle Circular Ripple Pulse Layer */
+  /* Center Circular Ripple Layer (expands on open, reverses on close) */
   .menu-ripple {
     display: block;
     position: fixed;
     top: 50%;
     left: 50%;
-    width: 90vmax;
-    height: 90vmax;
+    width: 145vmax;
+    height: 145vmax;
     border-radius: 50%;
-    background: rgba(235, 235, 235, 0.55);
+    background: #e6e6e6;
     transform: translate(-50%, -50%) scale(0);
     opacity: 0;
     pointer-events: none;
-    z-index: 890;
+    z-index: 895;
+    will-change: transform, opacity;
   }
-  .menu-ripple.animate {
-    animation: gc-ripple-pulse 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  .menu-ripple.animate-open {
+    animation: gc-ripple-open 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
-  @keyframes gc-ripple-pulse {
-    0% { transform: translate(-50%, -50%) scale(0.08); opacity: 0.9; }
-    60% { opacity: 0.5; }
-    100% { transform: translate(-50%, -50%) scale(1.15); opacity: 0; }
+  .menu-ripple.animate-close {
+    animation: gc-ripple-close 0.52s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  }
+  @keyframes gc-ripple-open {
+    0% { transform: translate(-50%, -50%) scale(0); opacity: 0.92; }
+    65% { transform: translate(-50%, -50%) scale(1); opacity: 0.85; }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+  }
+  @keyframes gc-ripple-close {
+    0% { transform: translate(-50%, -50%) scale(1); opacity: 0.92; }
+    80% { opacity: 0.72; }
+    100% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
   }
 
   /* Fullscreen White Menu Overlay */
@@ -356,6 +365,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
+    transition-delay: 0.1s;
   }
 
   /* Mask Reveal Container */

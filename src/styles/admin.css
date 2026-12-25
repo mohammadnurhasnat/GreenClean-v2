@@ -769,6 +769,7 @@ details.order-item[open] .order-chevron { transform: rotate(180deg); color: var(
   padding-top: 0.72rem;
 }
 .chip-link.edit { background: #eef7f6; border-color: #9dc9c4; color: #00555a; }
+.chip-link.inv { background: #e8fbf5; border-color: #5eead4; color: #0f766e; }
 .chip-link.hold { background: #f0f9ff; border-color: #93c5fd; color: #0369a1; }
 .chip-link.resume { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
 .chip-link.cancel { background: #fff7ed; border-color: #fdba74; color: #c2410c; }

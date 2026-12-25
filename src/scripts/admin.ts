@@ -1,3 +1,5 @@
+import { downloadInvoicePdf } from './invoice';
+
 interface BookingRow {
   id: number;
   reference_code: string;
@@ -339,6 +341,7 @@ function renderBookingItem(b: BookingRow, serial: number, isRunning: boolean): s
         </div>
         <div class="order-quick-actions">
           <button type="button" class="chip-link edit" data-action="edit">Customize / Edit</button>
+          <button type="button" class="chip-link inv" data-action="invoice">Invoice PDF</button>
           ${canHold ? `<button type="button" class="chip-link hold" data-action="hold">Hold</button>` : ''}
           ${canResume ? `<button type="button" class="chip-link resume" data-action="resume">Resume</button>` : ''}
           ${canCancel ? `<button type="button" class="chip-link cancel" data-action="cancel">Cancel</button>` : ''}
@@ -1139,6 +1142,40 @@ viewRoot?.addEventListener('click', async (e) => {
   if (btn.dataset.action === 'edit' && kind === 'bookings') {
     const row = state.overview?.bookings.find((b) => String(b.id) === String(id));
     if (row) openOrderModal(row);
+    return;
+  }
+
+  if (btn.dataset.action === 'invoice' && kind === 'bookings') {
+    const row = state.overview?.bookings.find((b) => String(b.id) === String(id));
+    if (!row) return;
+    const services: Array<{ name: string }> = [{ name: row.service }];
+    if (row.package_name) {
+      services.push({
+        name: `Package: ${row.package_name}${row.flat_size ? ` (${row.flat_size} bed)` : ''}`,
+      });
+    }
+    if (row.frequency && row.frequency !== 'once') {
+      services.push({ name: `Plan: ${row.frequency}` });
+    }
+    if (row.note?.trim()) {
+      services.push({ name: `Note: ${row.note.trim().slice(0, 90)}` });
+    }
+    const bDate = (row.created_at || '').slice(0, 10) || todayDhakaStr();
+    const total = typeof row.estimated_total === 'number' && row.estimated_total > 0 ? row.estimated_total : null;
+    await downloadInvoicePdf({
+      invoiceNo: `GC-${row.reference_code}`,
+      bookingDate: bDate,
+      serviceDate: row.visit_date || bDate,
+      customerName: row.name,
+      customerPhone: row.phone,
+      customerAddress: [row.address, row.area].filter(Boolean).join(', '),
+      services,
+      subtotal: row.base_amount ?? total,
+      discount: row.discount_amount || 0,
+      discountLabel: row.promo_code || '',
+      total,
+    });
+    toast(`Invoice PDF downloaded for ${fmtOrderRef(row.reference_code)}.`);
     return;
   }
 

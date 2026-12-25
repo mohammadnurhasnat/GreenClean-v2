@@ -1249,6 +1249,63 @@ footer .social a:hover { color: #fff; filter: brightness(1.1); text-decoration: 
 }
 .lt-results:empty { display: none; }
 
+/* ===== Booking Successful Animation & Actions ===== */
+.form-feedback.good {
+  animation: bs-card-in 0.35s cubic-bezier(0.2, 0.85, 0.3, 1.15) both;
+}
+.booking-success-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+.booking-success-icon {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  color: #059669;
+  border-radius: 50%;
+  background: #dcfce7;
+  display: grid;
+  place-items: center;
+  animation: bs-pop 0.45s cubic-bezier(0.2, 1.25, 0.4, 1) both;
+}
+.bs-circle {
+  stroke-dasharray: 145;
+  stroke-dashoffset: 145;
+  animation: bs-draw 0.55s ease-out 0.05s forwards;
+}
+.bs-check {
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: bs-draw 0.35s ease-out 0.42s forwards;
+}
+@keyframes bs-card-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes bs-pop {
+  0% { transform: scale(0.5); opacity: 0; }
+  65% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes bs-draw {
+  to { stroke-dashoffset: 0; }
+}
+.booking-success-actions {
+  margin: 0.9rem 0 0;
+  gap: 0.55rem;
+}
+.btn.inv-btn {
+  background: #00cc99;
+  border-color: #00b386;
+  color: #0e1a14;
+}
+.btn.inv-btn:hover {
+  background: #00b88a;
+  border-color: #009e77;
+  color: #0e1a14;
+}
+
 /* ===== View Transitions & Reduced Motion ===== */
 @view-transition { navigation: auto; }
 ::view-transition-old(root) { animation: 0.16s ease-out both vt-out; }

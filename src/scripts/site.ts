@@ -9,6 +9,7 @@ import {
   type PackageId,
 } from '../config/pricing';
 import { initTracker } from './tracker';
+import { downloadInvoicePdf, type InvoiceData } from './invoice';
 
 declare global {
   interface Window {
@@ -302,7 +303,13 @@ if (bookingForm) {
         referenceCode?: string;
         message?: string;
         whatsappUrl?: string;
-        quote?: { estimatedTotal?: number | null; promoCode?: string | null; promoDiscount?: number };
+        quote?: {
+          baseAmount?: number | null;
+          frequencyDiscount?: number;
+          promoCode?: string | null;
+          promoDiscount?: number;
+          estimatedTotal?: number | null;
+        };
       };
 
       if (!res.ok || !data.ok) {
@@ -319,25 +326,118 @@ if (bookingForm) {
       }
 
       const ref = data.referenceCode || '';
-      const est = data.quote?.estimatedTotal
-        ? `<br>${lang === 'bn' ? 'আনুমানিক মোট' : 'Estimated total'}: <strong>${formatBdt(data.quote.estimatedTotal, lang)}</strong>`
+      const totalAmt =
+        typeof data.quote?.estimatedTotal === 'number' && data.quote.estimatedTotal > 0
+          ? data.quote.estimatedTotal
+          : null;
+      const hasPrice = totalAmt !== null;
+      const est = hasPrice
+        ? `<br>${lang === 'bn' ? 'মোট মূল্য' : 'Total'}: <strong>${formatBdt(totalAmt, lang)}</strong>`
         : '';
+
+      // Hide the static "We will call you to confirm the price and time." line under the button to prevent duplicate text
+      bookingForm
+        .querySelectorAll<HTMLElement>('button[type="submit"] ~ p.muted')
+        .forEach((p) => {
+          p.hidden = true;
+        });
+
+      const followUpLine = hasPrice
+        ? lang === 'bn'
+          ? 'আমরা শীঘ্রই কল করে সময়সূচি নিশ্চিত করব।'
+          : 'We will call you shortly to confirm your time.'
+        : lang === 'bn'
+          ? 'দাম ও সময় নিশ্চিত করতে আমরা শীঘ্রই কল করব।'
+          : 'We will call you to confirm the price and time.';
+
       const submittedPhone = (payload.phone || '').trim();
       const statusQuery = submittedPhone
         ? `phone=${encodeURIComponent(submittedPhone)}`
         : `ref=${encodeURIComponent(ref)}`;
-      const statusLink = lang === 'bn' ? `/bn/booking-status?${statusQuery}` : `/booking-status?${statusQuery}`;
-      const waBtn = data.whatsappUrl
-        ? `<p class="row" style="margin:.8rem 0 0"><a class="btn" href="${data.whatsappUrl}" target="_blank" rel="noopener noreferrer">${lang === 'bn' ? 'WhatsApp-এ নিশ্চিত করুন' : 'Confirm on WhatsApp'}</a><a class="btn ghost" href="${statusLink}">${lang === 'bn' ? 'অর্ডার ট্র্যাক করুন' : 'Track order'}</a></p>`
-        : '';
+      const statusLink =
+        lang === 'bn' ? `/bn/booking-status?${statusQuery}` : `/booking-status?${statusQuery}`;
+
+      // Build human-readable serial service list (1, 2, 3...) for the PDF invoice
+      const selectedServiceLabel =
+        serviceSel?.selectedOptions[0]?.textContent?.trim() || payload.service || 'Cleaning Service';
+      const invoiceServices: Array<{ name: string }> = [{ name: selectedServiceLabel }];
+      if (payload.package) {
+        const pkgLabel = PACKAGES[payload.package as PackageId]?.en || payload.package;
+        const sizeLabel = payload.size
+          ? FLAT_SIZES[payload.size as FlatSize]?.en || `${payload.size} bed`
+          : '';
+        invoiceServices.push({
+          name: `Package: ${pkgLabel}${sizeLabel ? ` (${sizeLabel})` : ''}`,
+        });
+      }
+      if (payload.frequency && payload.frequency !== 'once') {
+        invoiceServices.push({
+          name: `Plan: ${payload.frequency === 'weekly' ? 'Weekly (10% off)' : 'Monthly (5% off)'}`,
+        });
+      }
+      if (payload.note?.trim()) {
+        invoiceServices.push({ name: `Note: ${payload.note.trim().slice(0, 90)}` });
+      }
+
+      const todayDhaka = new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10);
+      const totalDiscount =
+        (data.quote?.frequencyDiscount || 0) + (data.quote?.promoDiscount || 0);
+      const discountLabels = [
+        data.quote?.frequencyDiscount
+          ? payload.frequency === 'weekly'
+            ? 'Weekly 10%'
+            : 'Monthly 5%'
+          : '',
+        data.quote?.promoCode ? data.quote.promoCode : '',
+      ].filter(Boolean);
+
+      const invoiceData: InvoiceData = {
+        invoiceNo: ref ? `GC-${ref}` : `GC-${todayDhaka.replace(/-/g, '')}`,
+        bookingDate: todayDhaka,
+        serviceDate: payload.date || todayDhaka,
+        customerName: (payload.name || '').trim(),
+        customerPhone: submittedPhone,
+        customerAddress: [payload.address, payload.area].filter(Boolean).join(', '),
+        services: invoiceServices,
+        subtotal: data.quote?.baseAmount ?? totalAmt,
+        discount: totalDiscount,
+        discountLabel: discountLabels.join(' + '),
+        total: totalAmt,
+      };
+
+      const actionButtons = [
+        data.whatsappUrl
+          ? `<a class="btn" href="${data.whatsappUrl}" target="_blank" rel="noopener noreferrer">${lang === 'bn' ? 'WhatsApp-এ পাঠান' : 'Send to WhatsApp'}</a>`
+          : '',
+        `<button type="button" class="btn inv-btn" data-download-invoice>${lang === 'bn' ? 'ইনভয়েস ডাউনলোড (PDF)' : 'Download Invoice (PDF)'}</button>`,
+        `<a class="btn ghost" href="${statusLink}">${lang === 'bn' ? 'অর্ডার ট্র্যাক করুন' : 'Track order'}</a>`,
+      ]
+        .filter(Boolean)
+        .join('');
+
+      const successIcon = `<span class="booking-success-icon" aria-hidden="true"><svg viewBox="0 0 52 52" width="44" height="44" fill="none"><circle class="bs-circle" cx="26" cy="26" r="23" stroke="currentColor" stroke-width="3.5"/><path class="bs-check" d="M15 27l7.5 7.5L37.5 18" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
 
       showFormBanner(
         bookingForm,
         'good',
         lang === 'bn'
-          ? `<strong>বুকিং সফলভাবে গ্রহণ করা হয়েছে!</strong><br>অর্ডার আইডি: <strong>#${ref}</strong>${est}<br>আমরা শীঘ্রই কল করে সময় ও দাম নিশ্চিত করব।${waBtn}`
-          : `<strong>Booking received!</strong><br>Order ID: <strong>#${ref}</strong>${est}<br>We will call you shortly to confirm price and time.${waBtn}`,
+          ? `<div class="booking-success-head">${successIcon}<div><strong>বুকিং সফল হয়েছে!</strong><br>অর্ডার আইডি: <strong>#${ref}</strong>${est}<br>${followUpLine}</div></div><p class="row booking-success-actions">${actionButtons}</p>`
+          : `<div class="booking-success-head">${successIcon}<div><strong>Booking Successful!</strong><br>Order ID: <strong>#${ref}</strong>${est}<br>${followUpLine}</div></div><p class="row booking-success-actions">${actionButtons}</p>`,
       );
+
+      const dlBtn = bookingForm.querySelector<HTMLButtonElement>('[data-download-invoice]');
+      dlBtn?.addEventListener('click', async () => {
+        const prevText = dlBtn.textContent;
+        dlBtn.disabled = true;
+        dlBtn.textContent = lang === 'bn' ? 'তৈরি হচ্ছে...' : 'Generating PDF...';
+        try {
+          await downloadInvoicePdf(invoiceData);
+        } finally {
+          dlBtn.disabled = false;
+          dlBtn.textContent = prevText;
+        }
+      });
+
       window.__gcTrack?.('booking_submit', `${payload.service || 'booking'} (#${ref})`);
       bookingForm.reset();
       resetTurnstile(bookingForm);

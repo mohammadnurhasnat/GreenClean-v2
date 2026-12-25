@@ -317,6 +317,8 @@ header.top .btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font-size: 0.92re
 .bt-rot-phrase.is-active { opacity: 1; transform: translateY(0%); }
 .bt-rot-phrase.is-enter { opacity: 0; transform: translateY(85%); transition: none; }
 .bt-rot-phrase.is-exit { opacity: 0; transform: translateY(-85%); }
+.bt-rot-phrase.is-enter-down { opacity: 0; transform: translateY(-85%); transition: none; }
+.bt-rot-phrase.is-exit-down { opacity: 0; transform: translateY(85%); }
 .bt-sr {
   clip: rect(0 0 0 0);
   white-space: nowrap;

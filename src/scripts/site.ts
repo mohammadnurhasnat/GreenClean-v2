@@ -968,11 +968,12 @@ document.querySelectorAll<HTMLElement>('[data-live-tracker]').forEach((root) => 
     const prev = nodes[current];
     const nextIdx = (current + 1) % nodes.length;
     const next = nodes[nextIdx];
+    const slideDown = Math.random() < 0.4;
 
-    // Stage next phrase below without transition, then slide both smoothly upward
-    next.className = 'bt-rot-phrase is-enter';
+    // Randomly slide upward (from below) or downward (from above)
+    next.className = slideDown ? 'bt-rot-phrase is-enter-down' : 'bt-rot-phrase is-enter';
     void next.offsetWidth;
-    prev.className = 'bt-rot-phrase is-exit';
+    prev.className = slideDown ? 'bt-rot-phrase is-exit-down' : 'bt-rot-phrase is-exit';
     next.className = 'bt-rot-phrase is-active';
     current = nextIdx;
   };

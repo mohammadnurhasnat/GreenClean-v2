@@ -44,13 +44,25 @@ export const GET: APIRoute = async ({ request, url }) => {
     const ref = (url.searchParams.get('ref') || '').replace(/^#/, '').trim().toUpperCase();
     const rawPhone = (url.searchParams.get('phone') || '').trim();
     const phone = normalizeBdPhone(rawPhone);
+    const last4 = (url.searchParams.get('last4') || '').replace(/\D+/g, '').slice(-4);
 
     if (!ref && phone.length < 10) {
       return jsonResponse(
         {
           ok: false,
           error: 'missing_query',
-          message: 'Please enter your mobile number (e.g. 017XXXXXXXX) or order ID (e.g. 1000).',
+          message: 'Please enter your mobile number (e.g. 017XXXXXXXX) or Order ID with last 4 digits (e.g. 1000-4706).',
+        },
+        400,
+      );
+    }
+
+    if (ref && phone.length < 10 && last4.length !== 4) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: 'phone_required',
+          message: 'For privacy, please enter your mobile number (017XXXXXXXX) or Order ID + last 4 digits of your phone (e.g. 1000-4706).',
         },
         400,
       );
@@ -78,16 +90,17 @@ export const GET: APIRoute = async ({ request, url }) => {
         .bind(ref, phone)
         .all<BookingRow>();
       rows = res.results ?? [];
-    } else if (ref) {
+    } else if (ref && last4.length === 4) {
       const res = await db
         .prepare(
           `SELECT reference_code, status, name, service, area, visit_date, time_slot,
                   frequency, flat_size, package_name, promo_code, estimated_total, created_at
            FROM bookings
-           WHERE reference_code = ?1
-           LIMIT 1`,
+           WHERE reference_code = ?1 AND phone_normalized LIKE ?2
+           ${orderSql}
+           LIMIT 5`,
         )
-        .bind(ref)
+        .bind(ref, `%${last4}`)
         .all<BookingRow>();
       rows = res.results ?? [];
     } else {

@@ -229,6 +229,50 @@ if (bookingForm) {
     if (freqHidden) freqHidden.value = qFreq;
   }
 
+  const msCount = bookingForm.querySelector<HTMLElement>('[data-ms-count]');
+  const msSelected = bookingForm.querySelector<HTMLElement>('[data-ms-selected]');
+  const syncMultiServices = () => {
+    const checked = Array.from(
+      bookingForm.querySelectorAll<HTMLInputElement>('input[name="extra_services"]:checked'),
+    );
+    if (msCount) {
+      msCount.textContent = String(checked.length);
+      msCount.hidden = checked.length === 0;
+    }
+    if (msSelected) {
+      msSelected.hidden = checked.length === 0;
+      msSelected.innerHTML = checked
+        .map((c) => {
+          const lbl = (c.dataset.label || c.value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+          const val = c.value.replace(/"/g, '&quot;');
+          return `<span class="ms-pill">${lbl} <button type="button" data-ms-remove="${val}" aria-label="Remove">×</button></span>`;
+        })
+        .join('');
+    }
+  };
+  bookingForm.addEventListener('change', (ev) => {
+    const t = ev.target as HTMLInputElement | null;
+    if (t?.name === 'extra_services') syncMultiServices();
+  });
+  msSelected?.addEventListener('click', (ev) => {
+    const btn = (ev.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-ms-remove]');
+    if (!btn) return;
+    const val = btn.dataset.msRemove;
+    const cb = bookingForm.querySelector<HTMLInputElement>(
+      `input[name="extra_services"][value="${CSS.escape(val || '')}"]`,
+    );
+    if (cb) {
+      cb.checked = false;
+      syncMultiServices();
+    }
+  });
+  bookingForm.addEventListener('reset', () => {
+    window.setTimeout(syncMultiServices, 0);
+  });
+
   const updateQuote = () => {
     if (!quoteBox) return;
     const freqVal = freqSel?.value || freqHidden?.value || 'once';
@@ -303,10 +347,19 @@ if (bookingForm) {
 
     try {
       const fd = new FormData(bookingForm);
-      const payload: Record<string, string> = { lang };
+      const payload: Record<string, unknown> = { lang };
       fd.forEach((v, k) => {
+        if (k === 'extra_services') return;
         if (typeof v === 'string') payload[k] = v;
       });
+      const extraChecks = Array.from(
+        bookingForm.querySelectorAll<HTMLInputElement>('input[name="extra_services"]:checked'),
+      );
+      const extraSlugs = extraChecks.map((c) => c.value).filter(Boolean);
+      const extraLabels = extraChecks
+        .map((c) => c.dataset.label || c.value)
+        .filter(Boolean);
+      payload.extraServices = extraSlugs;
       payload['cf-turnstile-response'] = getTurnstileToken(bookingForm);
 
       const res = await fetch('/api/bookings', {
@@ -366,7 +419,7 @@ if (bookingForm) {
           ? 'দাম ও সময় নিশ্চিত করতে আমরা শীঘ্রই কল করব।'
           : 'We will call you to confirm the price and time.';
 
-      const submittedPhone = (payload.phone || '').trim();
+      const submittedPhone = String(payload.phone || '').trim();
       const statusQuery = submittedPhone
         ? `phone=${encodeURIComponent(submittedPhone)}`
         : `ref=${encodeURIComponent(ref)}`;
@@ -375,12 +428,17 @@ if (bookingForm) {
 
       // Build human-readable serial service list (1, 2, 3...) for the PDF invoice
       const selectedServiceLabel =
-        serviceSel?.selectedOptions[0]?.textContent?.trim() || payload.service || 'Cleaning Service';
+        serviceSel?.selectedOptions[0]?.textContent?.trim() || String(payload.service || 'Cleaning Service');
       const invoiceServices: Array<{ name: string }> = [{ name: selectedServiceLabel }];
+      for (const lbl of extraLabels) {
+        if (lbl && lbl !== selectedServiceLabel) {
+          invoiceServices.push({ name: lbl });
+        }
+      }
       if (payload.package) {
-        const pkgLabel = PACKAGES[payload.package as PackageId]?.en || payload.package;
+        const pkgLabel = PACKAGES[String(payload.package) as PackageId]?.en || String(payload.package);
         const sizeLabel = payload.size
-          ? FLAT_SIZES[payload.size as FlatSize]?.en || `${payload.size} bed`
+          ? FLAT_SIZES[String(payload.size) as FlatSize]?.en || `${String(payload.size)} bed`
           : '';
         invoiceServices.push({
           name: `Package: ${pkgLabel}${sizeLabel ? ` (${sizeLabel})` : ''}`,
@@ -391,7 +449,7 @@ if (bookingForm) {
           name: `Plan: ${payload.frequency === 'weekly' ? 'Weekly (10% off)' : 'Monthly (5% off)'}`,
         });
       }
-      if (payload.note?.trim()) {
+      if (typeof payload.note === 'string' && payload.note.trim()) {
         invoiceServices.push({ name: `Note: ${payload.note.trim().slice(0, 90)}` });
       }
 
@@ -410,10 +468,10 @@ if (bookingForm) {
       const invoiceData: InvoiceData = {
         invoiceNo: ref ? `GC-${ref}` : `GC-${todayDhaka.replace(/-/g, '')}`,
         bookingDate: todayDhaka,
-        serviceDate: payload.date || todayDhaka,
-        customerName: (payload.name || '').trim(),
+        serviceDate: String(payload.date || todayDhaka),
+        customerName: String(payload.name || '').trim(),
         customerPhone: submittedPhone,
-        customerAddress: [payload.address, payload.area].filter(Boolean).join(', '),
+        customerAddress: [String(payload.address || ''), String(payload.area || '')].filter(Boolean).join(', '),
         services: invoiceServices,
         subtotal: data.quote?.baseAmount ?? totalAmt,
         discount: totalDiscount,
@@ -758,24 +816,28 @@ document.querySelectorAll<HTMLElement>('[data-live-tracker]').forEach((root) => 
       </article>`;
   };
 
-  /** Determine whether a single smart input looks like a BD phone number or an Order ID. */
-  const classifyQuery = (raw: string): { ref: string; phone: string } | null => {
+  /** Determine whether a single smart input looks like a BD phone number or Order ID (+ last 4 phone digits). */
+  const classifyQuery = (raw: string): { ref: string; phone: string; last4: string; needsLast4?: boolean } | null => {
     const cleaned = raw.trim();
     if (!cleaned) return null;
     const stripped = cleaned.replace(/^#/, '').trim();
     const digits = stripped.replace(/\D+/g, '');
 
+    // Order ID + last 4 digits (e.g. 1000-4706 or 1000 4706)
+    const pairMatch = stripped.match(/^(\d{4,7}|GC-[A-Z0-9]{4,})[\s-]+(\d{4})$/i);
+    if (pairMatch) {
+      return { phone: '', ref: pairMatch[1].toUpperCase(), last4: pairMatch[2] };
+    }
     // Bangladeshi phone number (10+ digits starting with 01/1/880)
     if (digits.length >= 10 && /^(880|01|1)/.test(digits)) {
-      return { phone: digits, ref: '' };
+      return { phone: digits, ref: '', last4: '' };
     }
-    // 4-to-7 digit sequential Order ID (e.g. 1000, #1001)
+    // Bare 4-to-7 digit Order ID -> prompt for last 4 digits for privacy
     if (/^\d{4,7}$/.test(stripped)) {
-      return { phone: '', ref: stripped };
+      return { phone: '', ref: stripped, last4: '', needsLast4: true };
     }
-    // Legacy alphanumeric ref (e.g. GC-XXXXXX)
     if (/^GC-[A-Z0-9]{4,}$/i.test(stripped)) {
-      return { phone: '', ref: stripped.toUpperCase() };
+      return { phone: '', ref: stripped.toUpperCase(), last4: '', needsLast4: true };
     }
     return null;
   };
@@ -811,8 +873,8 @@ document.querySelectorAll<HTMLElement>('[data-live-tracker]').forEach((root) => 
       if (force) {
         resultsEl.innerHTML = `<div class="note" role="status">${
           trackerLang === 'bn'
-            ? 'সঠিক মোবাইল নম্বর (যেমন 017XXXXXXXX) অথবা ৪ সংখ্যার অর্ডার আইডি (যেমন 1000) লিখুন।'
-            : 'Please type a valid mobile number (e.g. 017XXXXXXXX) or a 4-digit Order ID (e.g. 1000).'
+            ? 'সঠিক মোবাইল নম্বর (যেমন 017XXXXXXXX) অথবা অর্ডার আইডি-শেষ ৪ সংখ্যা (যেমন 1000-4706) লিখুন।'
+            : 'Please type a valid mobile number (e.g. 017XXXXXXXX) or Order ID + last 4 digits (e.g. 1000-4706).'
         }</div>`;
       } else {
         resultsEl.innerHTML = '';
@@ -820,7 +882,21 @@ document.querySelectorAll<HTMLElement>('[data-live-tracker]').forEach((root) => 
       return;
     }
 
-    const queryKey = q.phone ? `phone=${q.phone}` : `ref=${q.ref}`;
+    if (q.needsLast4) {
+      activeController?.abort();
+      setLoading(false);
+      lastQueryKey = '';
+      resultsEl.innerHTML = `<div class="note" role="status">${
+        trackerLang === 'bn'
+          ? `নিরাপত্তার জন্য অর্ডার আইডির সাথে ফোনের শেষ ৪ সংখ্যা লিখুন — যেমন <strong>${esc(q.ref)}-4706</strong>, অথবা পুরো মোবাইল নম্বর লিখুন।`
+          : `For privacy, please add the last 4 digits of your phone — e.g. <strong>${esc(q.ref)}-4706</strong>, or type your full mobile number.`
+      }</div>`;
+      return;
+    }
+
+    const queryKey = q.phone
+      ? `phone=${q.phone}`
+      : `ref=${encodeURIComponent(q.ref)}&last4=${q.last4}`;
     if (!force && queryKey === lastQueryKey) return;
     lastQueryKey = queryKey;
 

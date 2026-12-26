@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SITE } from '../../config/site';
-import { buildServiceSelectHtml } from '../../config/services';
+import { buildMultiServicePickerHtml, buildServiceSelectHtml } from '../../config/services';
 import { buildExtraSchema, getPageByPath } from '../../data/pages';
 
 const page = getPageByPath('/bn/book');
@@ -11,7 +11,7 @@ if (!page) {
 const extraSchema = buildExtraSchema(page, SITE.siteUrl);
 const enhancedMain = page.main.replace(
   /<select name="service" required>[\s\S]*?<\/select>/i,
-  buildServiceSelectHtml('bn'),
+  `${buildServiceSelectHtml('bn')}${buildMultiServicePickerHtml('bn')}`,
 );
 ---
 

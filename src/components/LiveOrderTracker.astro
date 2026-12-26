@@ -14,16 +14,16 @@ const {
   heading = lang === 'bn' ? 'আপনার অর্ডার বা বুকিং ট্র্যাক করুন' : 'Track your order or booking',
   subtitle =
     lang === 'bn'
-      ? 'মোবাইল নম্বর অথবা ৪ সংখ্যার অর্ডার আইডি লিখলেই সাথে সাথে লাইভ স্ট্যাটাস ও সব অর্ডারের তালিকা দেখাবে।'
-      : 'Start typing your mobile number or 4-digit Order ID to see live status and full order history instantly.',
+      ? 'মোবাইল নম্বর লিখলেই সব অর্ডার দেখাবে; অথবা অর্ডার আইডি-ফোনের শেষ ৪ সংখ্যা (যেমন 1000-4706) লিখুন।'
+      : 'Type your mobile number for full order history, or Order ID with last 4 digits of your phone (e.g. 1000-4706).',
   syncUrl = false,
   fullPageLink = false,
 } = Astro.props;
 
 const placeholder =
   lang === 'bn'
-    ? 'মোবাইল নম্বর (017XXXXXXXX) বা অর্ডার আইডি (1000)...'
-    : 'Mobile number (017XXXXXXXX) or Order ID (1000)...';
+    ? 'মোবাইল নম্বর (017XXXXXXXX) বা 1000-4706...'
+    : 'Mobile (017XXXXXXXX) or 1000-4706...';
 const pageHref = lang === 'bn' ? '/bn/booking-status' : '/booking-status';
 ---
 

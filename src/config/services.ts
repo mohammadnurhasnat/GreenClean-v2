@@ -375,3 +375,31 @@ export function buildServiceSelectHtml(lang: 'en' | 'bn'): string {
   return `<select name="service" required><option value="" selected>${placeholder}</option>${groups}</select>`;
 }
 
+export function buildMultiServicePickerHtml(lang: 'en' | 'bn'): string {
+  const isBn = lang === 'bn';
+  const summaryLabel = isBn
+    ? '+ আরও সার্ভিস যোগ করুন (ঐচ্ছিক)'
+    : '+ Add more services (optional)';
+  const helper = isBn
+    ? 'একই অর্ডারে একাধিক সার্ভিস নিতে চাইলে টিক দিন — ইনভয়েসে ১, ২, ৩ সিরিয়ালে চলে আসবে।'
+    : 'Check extra services to include in the same order — each will appear as 1, 2, 3 in your invoice.';
+  const groups = SERVICE_CATEGORIES.map((cat) => {
+    const title = escapeAttr(isBn ? cat.titleBn : cat.titleEn);
+    const items = cat.items
+      .map((i) => {
+        const label = escapeAttr(isBn ? i.nameBn : i.nameEn);
+        return `<label class="ms-chip"><input type="checkbox" name="extra_services" value="${escapeAttr(i.slug)}" data-label="${label}" /><span>${label}</span></label>`;
+      })
+      .join('');
+    return `<div class="ms-group"><p class="ms-group-title">${title}</p><div class="ms-grid">${items}</div></div>`;
+  }).join('');
+
+  return `<details class="multi-svc-picker" data-multi-svc>
+  <summary>${summaryLabel} <span class="ms-count" data-ms-count hidden>0</span></summary>
+  <div class="ms-body">
+    <p class="muted ms-help">${helper}</p>
+    ${groups}
+  </div>
+</details>
+<div class="ms-selected" data-ms-selected hidden></div>`;
+}

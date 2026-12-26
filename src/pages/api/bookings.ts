@@ -109,6 +109,11 @@ export const POST: APIRoute = async ({ request }) => {
       promo: data.promo,
     });
 
+    const extraList = Array.from(
+      new Set((data.extraServices || []).filter((s) => s && s !== data.service)),
+    );
+    const combinedService = [data.service, ...extraList].join(' + ').slice(0, 400);
+
     const referenceCode = await nextBookingOrderId(db);
     const phoneNormalized = normalizeBdPhone(data.phone);
     const discountAmount = quote.frequencyDiscount + quote.promoDiscount;
@@ -128,7 +133,7 @@ export const POST: APIRoute = async ({ request }) => {
         data.name,
         data.phone,
         phoneNormalized,
-        data.service,
+        combinedService,
         data.area,
         data.address,
         data.date,
@@ -149,7 +154,7 @@ export const POST: APIRoute = async ({ request }) => {
       ref: referenceCode,
       name: data.name,
       phone: data.phone,
-      service: data.service,
+      service: combinedService,
       area: data.area,
       address: data.address,
       date: data.date,
@@ -167,7 +172,7 @@ export const POST: APIRoute = async ({ request }) => {
       JSON.stringify({
         message: 'booking_created',
         referenceCode,
-        service: data.service,
+        service: combinedService,
         area: data.area,
         estimatedTotal: quote.finalAmount,
       }),

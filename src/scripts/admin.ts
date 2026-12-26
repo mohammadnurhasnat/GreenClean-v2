@@ -1148,7 +1148,12 @@ viewRoot?.addEventListener('click', async (e) => {
   if (btn.dataset.action === 'invoice' && kind === 'bookings') {
     const row = state.overview?.bookings.find((b) => String(b.id) === String(id));
     if (!row) return;
-    const services: Array<{ name: string }> = [{ name: row.service }];
+    const services: Array<{ name: string }> = row.service
+      .split(' + ')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((name) => ({ name }));
+    if (services.length === 0) services.push({ name: 'Cleaning Service' });
     if (row.package_name) {
       services.push({
         name: `Package: ${row.package_name}${row.flat_size ? ` (${row.flat_size} bed)` : ''}`,

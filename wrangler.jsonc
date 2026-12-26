@@ -32,7 +32,7 @@
     "TURNSTILE_HOSTNAMES": "greenclean-v2.mohammadnurhasnat.workers.dev",
     "TURNSTILE_MODE": "enforce",
     "PUBLIC_SITE_URL": "https://greenclean-v2.mohammadnurhasnat.workers.dev",
-    "PUBLIC_FACEBOOK_URL": "",
-    "PUBLIC_CONTACT_EMAIL": ""
+    "PUBLIC_FACEBOOK_URL": "https://www.facebook.com/greenclean.dhaka",
+    "PUBLIC_CONTACT_EMAIL": "gcleanbd@gmail.com"
   }
 }

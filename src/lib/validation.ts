@@ -15,7 +15,8 @@ export const bookingSchema = z.object({
     .refine((val) => bdPhoneRegex.test(normalizeBdPhone(val)), {
       message: 'Please enter a valid Bangladeshi mobile number (01XXXXXXXXX)',
     }),
-  service: z.string().trim().min(2).max(80),
+  service: z.string().trim().min(2).max(400),
+  extraServices: z.array(z.string().trim().min(1).max(80)).max(20).optional().default([]),
   area: z.string().trim().min(2).max(80),
   address: z.string().trim().min(5, 'Please enter your full address').max(300),
   date: z

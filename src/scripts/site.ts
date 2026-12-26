@@ -1196,3 +1196,174 @@ document.querySelectorAll<HTMLElement>('[data-service-catalog]').forEach((catalo
     }
   }
 });
+
+// ===== 12. Custom Branded Select Popup Sheet (replaces dark native mobile select dialogs) =====
+const customSelectForm = document.querySelector<HTMLFormElement>('form#booking');
+if (customSelectForm) {
+  const escHtml = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const sheet = document.createElement('div');
+  sheet.className = 'gc-sel-backdrop';
+  sheet.hidden = true;
+  sheet.innerHTML = `
+    <div class="gc-sel-dialog" role="dialog" aria-modal="true" aria-labelledby="gc-sel-title">
+      <div class="gc-sel-head">
+        <h3 id="gc-sel-title"></h3>
+        <button type="button" class="gc-sel-x" data-gc-close aria-label="${lang === 'bn' ? 'বন্ধ করুন' : 'Close'}">&times;</button>
+      </div>
+      <div class="gc-sel-search-wrap" data-gc-search-wrap hidden>
+        <input type="search" class="gc-sel-search" data-gc-search placeholder="${lang === 'bn' ? 'খুঁজুন...' : 'Search options...'}" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="gc-sel-list" data-gc-list role="listbox"></div>
+    </div>`;
+  document.body.appendChild(sheet);
+
+  const titleEl = sheet.querySelector<HTMLElement>('#gc-sel-title')!;
+  const searchWrap = sheet.querySelector<HTMLElement>('[data-gc-search-wrap]')!;
+  const searchInput = sheet.querySelector<HTMLInputElement>('[data-gc-search]')!;
+  const listEl = sheet.querySelector<HTMLElement>('[data-gc-list]')!;
+
+  let activeSelect: HTMLSelectElement | null = null;
+  let activeTrigger: HTMLButtonElement | null = null;
+  const triggerSyncs: Array<() => void> = [];
+
+  const closeSheet = () => {
+    sheet.classList.remove('is-open');
+    document.documentElement.classList.remove('gc-sel-open');
+    window.setTimeout(() => {
+      if (!sheet.classList.contains('is-open')) sheet.hidden = true;
+    }, 200);
+    activeTrigger?.focus();
+    activeSelect = null;
+    activeTrigger = null;
+  };
+
+  const renderOptions = (sel: HTMLSelectElement, query = '') => {
+    const q = query.trim().toLowerCase();
+    const parts: string[] = [];
+    let count = 0;
+
+    const addOpt = (opt: HTMLOptionElement) => {
+      const txt = opt.textContent?.trim() || '';
+      if (q && !txt.toLowerCase().includes(q)) return;
+      const selected = opt.value === sel.value;
+      const isPlaceholder = opt.value === '' && sel.required;
+      count++;
+      parts.push(
+        `<button type="button" role="option" aria-selected="${selected}" class="gc-sel-opt${selected ? ' is-selected' : ''}${isPlaceholder ? ' is-placeholder' : ''}" data-gc-val="${escHtml(opt.value)}">
+          <span>${escHtml(txt)}</span>
+          <span class="gc-sel-check" aria-hidden="true">${selected ? '✓' : ''}</span>
+        </button>`,
+      );
+    };
+
+    for (const child of Array.from(sel.children)) {
+      if (child.tagName === 'OPTGROUP') {
+        const grp = child as HTMLOptGroupElement;
+        const matched = Array.from(grp.children).filter(
+          (c) => c.tagName === 'OPTION' && (!q || (c.textContent || '').toLowerCase().includes(q)),
+        ) as HTMLOptionElement[];
+        if (matched.length > 0) {
+          parts.push(`<div class="gc-sel-group">${escHtml(grp.label)}</div>`);
+          matched.forEach(addOpt);
+        }
+      } else if (child.tagName === 'OPTION') {
+        addOpt(child as HTMLOptionElement);
+      }
+    }
+
+    listEl.innerHTML =
+      count > 0
+        ? parts.join('')
+        : `<p class="gc-sel-empty">${lang === 'bn' ? 'কোনো অপশন পাওয়া যায়নি' : 'No matching options'}</p>`;
+  };
+
+  const openSheet = (sel: HTMLSelectElement, trigger: HTMLButtonElement, headingText: string) => {
+    activeSelect = sel;
+    activeTrigger = trigger;
+    titleEl.textContent = headingText;
+    searchInput.value = '';
+    searchWrap.hidden = sel.options.length <= 8;
+    renderOptions(sel);
+    sheet.hidden = false;
+    void sheet.offsetWidth;
+    sheet.classList.add('is-open');
+    document.documentElement.classList.add('gc-sel-open');
+    window.setTimeout(() => {
+      const current = listEl.querySelector<HTMLElement>('.gc-sel-opt.is-selected');
+      current?.scrollIntoView({ block: 'center' });
+    }, 30);
+  };
+
+  sheet.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    if (target === sheet || target.closest('[data-gc-close]')) {
+      closeSheet();
+      return;
+    }
+    const optBtn = target.closest<HTMLButtonElement>('[data-gc-val]');
+    if (!optBtn || !activeSelect) return;
+    activeSelect.value = optBtn.dataset.gcVal ?? '';
+    activeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    activeTrigger?.classList.remove('is-invalid');
+    triggerSyncs.forEach((fn) => fn());
+    closeSheet();
+  });
+
+  searchInput.addEventListener('input', () => {
+    if (activeSelect) renderOptions(activeSelect, searchInput.value);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && sheet.classList.contains('is-open')) {
+      closeSheet();
+    }
+  });
+
+  customSelectForm.querySelectorAll<HTMLSelectElement>('select').forEach((sel) => {
+    const labelEl = sel.closest('label');
+    const labelText =
+      labelEl?.childNodes[0]?.textContent?.trim() ||
+      (lang === 'bn' ? 'অপশন বেছে নিন' : 'Choose an option');
+
+    sel.classList.add('gc-native-sel');
+    sel.tabIndex = -1;
+    sel.setAttribute('aria-hidden', 'true');
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'gc-sel-btn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.innerHTML = `<span class="gc-sel-btn-text"></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+    const textSpan = btn.querySelector<HTMLElement>('.gc-sel-btn-text')!;
+
+    const syncLabel = () => {
+      const opt = sel.selectedOptions[0];
+      const txt = opt?.textContent?.trim() || '';
+      textSpan.textContent = txt;
+      btn.classList.toggle('is-placeholder', sel.value === '' && Boolean(sel.required));
+    };
+
+    sel.parentNode?.insertBefore(btn, sel.nextSibling);
+    syncLabel();
+    triggerSyncs.push(syncLabel);
+
+    sel.addEventListener('change', syncLabel);
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      openSheet(sel, btn, labelText);
+    });
+    sel.addEventListener('invalid', (e) => {
+      e.preventDefault();
+      btn.classList.add('is-invalid');
+      btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      openSheet(sel, btn, labelText);
+    });
+  });
+
+  customSelectForm.addEventListener('reset', () => {
+    window.setTimeout(() => triggerSyncs.forEach((fn) => fn()), 0);
+  });
+}
+

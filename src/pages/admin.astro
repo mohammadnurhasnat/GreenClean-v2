@@ -7,8 +7,8 @@ import { SERVICE_CATEGORIES } from '../config/services';
 export const prerender = true;
 
 const LEGACY_SERVICES = [
-  { slug: 'regular-cleaning', name: 'Regular home cleaning (Essential)' },
-  { slug: 'deep-cleaning', name: 'Deep cleaning (Deep Pro)' },
+  { slug: 'regular-cleaning', name: 'Regular home cleaning (Basic Clean)' },
+  { slug: 'deep-cleaning', name: 'Deep cleaning (Deep Clean)' },
   { slug: 'bedroom-cleaning', name: 'Bedroom cleaning' },
 ];
 ---
@@ -253,9 +253,9 @@ const LEGACY_SERVICES = [
               Package (optional)
               <select name="package_name" id="om-package">
                 <option value="">None / Custom</option>
-                <option value="essential">Essential</option>
-                <option value="complete">Complete</option>
-                <option value="deep">Deep Pro</option>
+                <option value="essential">Basic Clean</option>
+                <option value="complete">Standard Clean</option>
+                <option value="deep">Deep Clean</option>
               </select>
             </label>
             <label>

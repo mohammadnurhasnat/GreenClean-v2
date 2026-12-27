@@ -349,8 +349,8 @@ function escapeAttr(val: string): string {
 
 // Keep legacy slugs selectable inside Residential so existing package/blog deep links pre-select cleanly.
 const LEGACY_RESIDENTIAL_OPTIONS = [
-  { slug: 'regular-cleaning', nameEn: 'Regular home cleaning (Essential)', nameBn: 'নিয়মিত বাসা পরিষ্কার (এসেনশিয়াল)' },
-  { slug: 'deep-cleaning', nameEn: 'Deep cleaning (Deep Pro)', nameBn: 'ডিপ ক্লিনিং (ডিপ প্রো)' },
+  { slug: 'regular-cleaning', nameEn: 'Regular home cleaning (Basic Clean)', nameBn: 'নিয়মিত বাসা পরিষ্কার (বেসিক ক্লিন)' },
+  { slug: 'deep-cleaning', nameEn: 'Deep cleaning (Deep Clean)', nameBn: 'ডিপ ক্লিনিং (ডিপ ক্লিন)' },
   { slug: 'bedroom-cleaning', nameEn: 'Bedroom cleaning', nameBn: 'বেডরুম পরিষ্কার' },
 ];
 

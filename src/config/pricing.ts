@@ -54,9 +54,9 @@ export const PACKAGES: Record<
   PackageId,
   { en: string; bn: string; defaultService: string }
 > = {
-  essential: { en: 'Essential', bn: 'এসেনশিয়াল', defaultService: 'regular-cleaning' },
-  complete: { en: 'Complete', bn: 'কমপ্লিট', defaultService: 'house-cleaning' },
-  deep: { en: 'Deep Pro', bn: 'ডিপ প্রো', defaultService: 'deep-cleaning' },
+  essential: { en: 'Basic Clean', bn: 'বেসিক ক্লিন', defaultService: 'regular-cleaning' },
+  complete: { en: 'Standard Clean', bn: 'স্ট্যান্ডার্ড ক্লিন', defaultService: 'house-cleaning' },
+  deep: { en: 'Deep Clean', bn: 'ডিপ ক্লিন', defaultService: 'deep-cleaning' },
 };
 
 // Starting prices (BDT) for standalone services without flat package selection

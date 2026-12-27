@@ -342,6 +342,7 @@ function renderBookingItem(b: BookingRow, serial: number, isRunning: boolean): s
         <div class="order-quick-actions">
           <button type="button" class="chip-link edit" data-action="edit">Customize / Edit</button>
           <button type="button" class="chip-link inv" data-action="invoice">Invoice PDF</button>
+          ${b.status === 'completed' ? `<a class="chip-link rev" href="https://wa.me/${waPhone(b.phone)}?text=${encodeURIComponent(`Assalamu Alaikum ${b.name}, thank you for choosing Green Clean Service! Could you please take 20 seconds to share your feedback on Google? ${'https://g.page/r/CbAFab508NpnEBM/review'}`)}" target="_blank" rel="noopener noreferrer">★ Review on WhatsApp</a>` : ''}
           ${canHold ? `<button type="button" class="chip-link hold" data-action="hold">Hold</button>` : ''}
           ${canResume ? `<button type="button" class="chip-link resume" data-action="resume">Resume</button>` : ''}
           ${canCancel ? `<button type="button" class="chip-link cancel" data-action="cancel">Cancel</button>` : ''}

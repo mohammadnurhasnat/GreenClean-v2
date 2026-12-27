@@ -811,7 +811,10 @@ document.querySelectorAll<HTMLElement>('[data-live-tracker]').forEach((root) => 
         ${isActive ? renderProgress(b.status) : ''}
         <div class="track-order-foot">
           <span class="muted">${createdStr ? (trackerLang === 'bn' ? `বুকিং: ${esc(createdStr)}` : `Booked: ${esc(createdStr)}`) : ''}</span>
-          ${!isActive ? `<a class="btn ghost" href="${bookHref}">${trackerLang === 'bn' ? 'আবার বুক করুন' : 'Book again'}</a>` : ''}
+          <div class="row" style="gap:0.45rem">
+            ${b.status === 'completed' ? `<a class="btn review-btn" href="https://g.page/r/CbAFab508NpnEBM/review" target="_blank" rel="noopener noreferrer">★ ${trackerLang === 'bn' ? 'গুগলে রিভিউ দিন' : 'Rate us on Google'}</a>` : ''}
+            ${!isActive ? `<a class="btn ghost" href="${bookHref}">${trackerLang === 'bn' ? 'আবার বুক করুন' : 'Book again'}</a>` : ''}
+          </div>
         </div>
       </article>`;
   };

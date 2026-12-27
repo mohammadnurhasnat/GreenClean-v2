@@ -1,0 +1,197 @@
+---
+import { FLAT_SIZES, PACKAGES, SQFT_RATE_BDT, type FlatSize, type PackageId } from '../config/pricing';
+
+interface Props {
+  lang: 'en' | 'bn';
+}
+
+const { lang } = Astro.props;
+const isBn = lang === 'bn';
+const bookBase = isBn ? '/bn/book' : '/book';
+const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
+const toBn = (s: string | number) => String(s).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
+const fmt = (n: number) => {
+  const s = Math.round(n).toLocaleString('en-IN');
+  return isBn ? toBn(s) : s;
+};
+
+const sizeOrder: FlatSize[] = ['1', '2', '3', '4', '5'];
+const sizeLabels: Record<FlatSize, string> = isBn
+  ? { '1': '১ বেড', '2': '২ বেড', '3': '৩ বেড', '4': '৪ বেড', '5': 'ডুপ্লেক্স' }
+  : { '1': '1 Bed', '2': '2 Bed', '3': '3 Bed', '4': '4 Bed', '5': 'Duplex' };
+
+const pkgCards: Array<{
+  id: PackageId;
+  popular?: boolean;
+  bullets: string[];
+  desc: string;
+}> = [
+  {
+    id: 'essential',
+    bullets: isBn
+      ? ['মেঝে ভ্যাকুয়াম ও মপ করা', 'ফ্যান, লাইট ও সুইচবোর্ড পরিষ্কার', 'আসবাবপত্রের ধুলো ঝাড়া']
+      : ['Floors vacuumed and mopped', 'Fans, lights and switchboards', 'Furniture dusting'],
+    desc: isBn
+      ? 'নিয়মিত পরিষ্কার-পরিচ্ছন্ন রাখার জন্য উপযুক্ত প্যাকেজ।'
+      : 'Routine upkeep for a flat that is already in good shape.',
+  },
+  {
+    id: 'complete',
+    popular: true,
+    bullets: isBn
+      ? ['কিচেনের তেল ও চিমনি ফিল্টার পরিষ্কার', 'জানালা, গ্রিল ও ট্র্যাক পরিষ্কার', 'বারান্দা ধোয়া ও পরিষ্কার']
+      : ['Kitchen degreasing and chimney filter', 'Windows, grills and tracks', 'Balconies washed'],
+    desc: isBn
+      ? 'পুরো ফ্ল্যাট: সব বাথরুম, কিচেনের তেল, জানালা ও বারান্দা পরিষ্কার।'
+      : 'The whole flat: every bathroom descaled, kitchen degreased, windows and balconies.',
+  },
+  {
+    id: 'deep',
+    bullets: isBn
+      ? ['মেশিনে মেঝে ও গ্রাউট স্ক্রাবিং', 'ক্যাবিনেট ও আলমারির ভেতর পরিষ্কার', 'দরজার ওপর ও ফ্রেম পরিষ্কার']
+      : ['Machine floor and grout scrub', 'Inside cabinets and wardrobes', 'Door tops and frames'],
+    desc: isBn
+      ? 'মেশিন স্ক্রাব, ক্যাবিনেটের ভেতর, দরজার ফ্রেমসহ সম্পূর্ণ ডিপ ক্লিনিং।'
+      : 'Machine scrub, inside cabinets, door frames and fogging. For moving in, renovation or a long gap.',
+  },
+];
+
+const defaultSize: FlatSize = '2';
+const defaultPkg: PackageId = 'complete';
+const defaultSqft = 1200;
+const defaultTotal = FLAT_SIZES[defaultSize].prices[defaultPkg];
+const defaultDesc = pkgCards.find((p) => p.id === defaultPkg)!.desc;
+const pricesJson = JSON.stringify(
+  Object.fromEntries(sizeOrder.map((k) => [k, FLAT_SIZES[k].prices])),
+);
+const descJson = JSON.stringify(Object.fromEntries(pkgCards.map((p) => [p.id, p.desc])));
+---
+
+<section class="floor pkg-calc-section" id="package-pricing">
+  <div class="wrap pkg-calc-wrap">
+    <h2 class="pkg-calc-heading">{isBn ? 'আপনার প্যাকেজের দাম দেখুন' : 'See your package price'}</h2>
+
+    <div
+      class="pkg-calc-shell"
+      data-pkg-calc
+      data-lang={lang}
+      data-book-base={bookBase}
+      data-sqft-rate={String(SQFT_RATE_BDT)}
+      data-prices={pricesJson}
+      data-descs={descJson}
+    >
+      <!-- Two Tabs -->
+      <div class="pkg-tabs" role="tablist" aria-label={isBn ? 'দাম হিসাবের ধরন' : 'Pricing mode'}>
+        <button type="button" role="tab" data-pc-tab="flat" aria-selected="true" class="pkg-tab is-active">
+          {isBn ? 'প্যাকেজ' : 'Package'}
+        </button>
+        <button type="button" role="tab" data-pc-tab="sqft" aria-selected="false" class="pkg-tab">
+          {isBn ? 'স্কয়ার ফিট' : 'By Sq Ft'}
+        </button>
+      </div>
+
+      <!-- Flat size selector (Package tab) -->
+      <div class="pkg-controls" data-pc-controls="flat">
+        <span class="pkg-eyebrow">{isBn ? 'ফ্ল্যাটের সাইজ' : 'FLAT SIZE'}</span>
+        <div class="pkg-chips">
+          {sizeOrder.map((sz) => (
+            <button
+              type="button"
+              data-pc-size={sz}
+              aria-pressed={sz === defaultSize ? 'true' : 'false'}
+              class={`pkg-chip${sz === defaultSize ? ' is-active' : ''}`}
+            >
+              {sizeLabels[sz]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <!-- Sq Ft input (By Sq Ft tab) -->
+      <div class="pkg-controls" data-pc-controls="sqft" hidden>
+        <div class="pkg-sqft-head">
+          <label for={`pc-sqft-${lang}`} class="pkg-eyebrow">
+            {isBn ? 'এরিয়া (স্কয়ার ফিট)' : 'AREA (SQ FT)'}
+          </label>
+          <span class="pkg-rate-pill">
+            {isBn ? `৳${toBn(SQFT_RATE_BDT)} / স্কয়ার ফিট` : `৳${SQFT_RATE_BDT} / sq ft`}
+          </span>
+        </div>
+        <div class="pkg-sqft-field">
+          <input
+            id={`pc-sqft-${lang}`}
+            type="number"
+            inputmode="numeric"
+            min="100"
+            max="50000"
+            step="50"
+            value={String(defaultSqft)}
+            data-pc-sqft-input
+          />
+          <span class="pkg-sqft-unit">{isBn ? 'স্ক. ফিট' : 'sq ft'}</span>
+        </div>
+        <div class="pkg-chips">
+          {[800, 1200, 1600, 2200, 3000].map((val) => (
+            <button
+              type="button"
+              data-pc-sqft-preset={String(val)}
+              aria-pressed={val === defaultSqft ? 'true' : 'false'}
+              class={`pkg-chip${val === defaultSqft ? ' is-active' : ''}`}
+            >
+              {fmt(val)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <!-- 3 Vertically Stacked Selectable Package Cards -->
+      <div class="pkg-stack" role="radiogroup" aria-label={isBn ? 'ক্লিনিং প্যাকেজ' : 'Cleaning package'}>
+        {pkgCards.map((card) => {
+          const isSelected = card.id === defaultPkg;
+          const label = isBn ? PACKAGES[card.id].bn : PACKAGES[card.id].en;
+          const price = FLAT_SIZES[defaultSize].prices[card.id];
+          return (
+            <div class="pkg-card-wrap">
+              {card.popular && (
+                <span class="pkg-popular-badge">
+                  {isBn ? 'সবচেয়ে বেশি বুক করা' : 'MOST BOOKED'}
+                </span>
+              )}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={isSelected ? 'true' : 'false'}
+                data-pc-pkg={card.id}
+                class={`pkg-card${isSelected ? ' is-selected' : ''}`}
+              >
+                <div class="pkg-card-top">
+                  <strong class="pkg-card-title">{label}</strong>
+                  <span class="pkg-card-price" data-pc-card-price={card.id}>৳{fmt(price)}</span>
+                </div>
+                <ul class="pkg-card-list">
+                  {card.bullets.map((line) => (
+                    <li>{line}</li>
+                  ))}
+                </ul>
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <!-- Big Price Summary + Coral CTA -->
+      <div class="pkg-summary">
+        <div class="pkg-total" data-pc-total>৳{fmt(defaultTotal)}</div>
+        <p class="pkg-desc" data-pc-desc>{defaultDesc}</p>
+        <a
+          class="pkg-cta"
+          data-pc-cta
+          href={`${bookBase}?size=${defaultSize}&package=${defaultPkg}`}
+        >
+          <span>{isBn ? 'এই প্যাকেজটি নিন' : 'Continue with this'}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>

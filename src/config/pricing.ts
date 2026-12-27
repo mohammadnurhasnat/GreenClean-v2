@@ -59,6 +59,8 @@ export const PACKAGES: Record<
   deep: { en: 'Deep Clean', bn: 'ডিপ ক্লিন', defaultService: 'deep-cleaning' },
 };
 
+export const SQFT_RATE_BDT = 4;
+
 // Starting prices (BDT) for standalone services without flat package selection
 export const SERVICE_BASE_PRICES: Record<string, number> = {
   'regular-cleaning': 2500,

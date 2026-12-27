@@ -1,6 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PackagePricingWidget from '../components/PackagePricingWidget.astro';
 import ServiceCatalog from '../components/ServiceCatalog.astro';
 import LiveOrderTracker from '../components/LiveOrderTracker.astro';
 import { SITE } from '../config/site';
@@ -18,14 +19,18 @@ if (!page) {
 const extraSchema = buildExtraSchema(page, SITE.siteUrl);
 const manualRating = await readManualGoogleRating(env?.DB);
 
-// Replace the legacy services section with the new 7-category ServiceCatalog and place LiveOrderTracker right below it
+// Replace the legacy flat price widget with PackagePricingWidget, legacy services with ServiceCatalog, and place LiveOrderTracker below
+const priceMarker = '<section class="floor"><div class="wrap price-wrap">';
 const svcMarker = '<section><div class="wrap"><h2>Our Services</h2>';
 const stepsMarker = '<section class="mist"><div class="wrap"><h2>How a booking goes</h2>';
+const priceIdx = page.main.indexOf(priceMarker);
 const svcIdx = page.main.indexOf(svcMarker);
 const stepsIdx = page.main.indexOf(stepsMarker);
+const heroEndIdx = priceIdx >= 0 ? priceIdx : svcIdx >= 0 ? svcIdx : page.main.length;
 const heroHtml = `<h1 class="bt-head bt-pattern"><span class="bt-fixed">PREMIUM</span><span class="bt-accent">HOME AND OFFICE</span><span class="bt-fixed">CLEANING IN DHAKA</span></h1>`;
 const heroBadgeHtml = renderHeroBadgeHtml('en', SITE.googleProfileUrl, manualRating.rating, manualRating.count);
-const beforeServices = (svcIdx >= 0 ? page.main.slice(0, svcIdx) : page.main)
+const beforeServices = page.main
+  .slice(0, heroEndIdx)
   .replace(/<h1 class="bt-head">[\s\S]*?<\/h1>/i, heroHtml)
   .replace(/(Talk to Expert<\/a><\/p>)/, `$1${heroBadgeHtml}`);
 const afterTracker = stepsIdx >= 0 ? page.main.slice(stepsIdx) : '';
@@ -40,6 +45,7 @@ const afterTracker = stepsIdx >= 0 ? page.main.slice(stepsIdx) : '';
   hasTurnstile={page.hasTurnstile}
 >
   <Fragment set:html={beforeServices} />
+  <PackagePricingWidget lang="en" />
   <ServiceCatalog lang="en" />
   <section class="track-home-section" id="track-order">
     <div class="wrap">

@@ -1,6 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PackagePricingWidget from '../../components/PackagePricingWidget.astro';
 import ServiceCatalog from '../../components/ServiceCatalog.astro';
 import LiveOrderTracker from '../../components/LiveOrderTracker.astro';
 import { SITE } from '../../config/site';
@@ -18,14 +19,18 @@ if (!page) {
 const extraSchema = buildExtraSchema(page, SITE.siteUrl);
 const manualRating = await readManualGoogleRating(env?.DB);
 
-// Replace the legacy services section with the new 7-category ServiceCatalog and place LiveOrderTracker right below it
+// Replace the legacy flat price widget with PackagePricingWidget, legacy services with ServiceCatalog, and place LiveOrderTracker below
+const priceMarker = '<section class="floor"><div class="wrap price-wrap">';
 const svcMarker = '<section><div class="wrap"><h2>আমাদের সার্ভিসসমূহ</h2>';
 const stepsMarker = '<section class="mist"><div class="wrap"><h2>বুকিং যেভাবে হয়</h2>';
+const priceIdx = page.main.indexOf(priceMarker);
 const svcIdx = page.main.indexOf(svcMarker);
 const stepsIdx = page.main.indexOf(stepsMarker);
+const heroEndIdx = priceIdx >= 0 ? priceIdx : svcIdx >= 0 ? svcIdx : page.main.length;
 const heroHtml = `<h1 class="bt-head bt-pattern"><span class="bt-fixed">প্রিমিয়াম</span><span class="bt-accent">বাসা ও অফিস</span><span class="bt-fixed">ক্লিনিং সার্ভিস ঢাকায়</span></h1>`;
 const heroBadgeHtml = renderHeroBadgeHtml('bn', SITE.googleProfileUrl, manualRating.rating, manualRating.count);
-const beforeServices = (svcIdx >= 0 ? page.main.slice(0, svcIdx) : page.main)
+const beforeServices = page.main
+  .slice(0, heroEndIdx)
   .replace(/<h1 class="bt-head">[\s\S]*?<\/h1>/i, heroHtml)
   .replace(/(বিশেষজ্ঞের সাথে কথা বলুন<\/a><\/p>)/, `$1${heroBadgeHtml}`);
 const afterTracker = stepsIdx >= 0 ? page.main.slice(stepsIdx) : '';
@@ -40,6 +45,7 @@ const afterTracker = stepsIdx >= 0 ? page.main.slice(stepsIdx) : '';
   hasTurnstile={page.hasTurnstile}
 >
   <Fragment set:html={beforeServices} />
+  <PackagePricingWidget lang="bn" />
   <ServiceCatalog lang="bn" />
   <section class="track-home-section" id="track-order">
     <div class="wrap">

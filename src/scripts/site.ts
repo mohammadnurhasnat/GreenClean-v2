@@ -213,6 +213,7 @@ if (bookingForm) {
   const qPkg = params.get('package');
   const qPromo = params.get('promo');
   const qFreq = params.get('frequency');
+  const qSqft = params.get('sqft');
 
   if (qArea && areaSel) areaSel.value = qArea;
   if (qSize && sizeSel && FLAT_SIZES[qSize as FlatSize]) sizeSel.value = qSize;
@@ -227,6 +228,14 @@ if (bookingForm) {
   if (qFreq && (qFreq === 'once' || qFreq === 'weekly' || qFreq === 'monthly')) {
     if (freqSel) freqSel.value = qFreq;
     if (freqHidden) freqHidden.value = qFreq;
+  }
+  if (qSqft) {
+    const sqftNum = Math.max(0, Math.round(Number(qSqft) || 0));
+    const noteEl = bookingForm.querySelector<HTMLTextAreaElement>('textarea[name="note"]');
+    if (sqftNum > 0 && noteEl && !noteEl.value.trim()) {
+      const est = sqftNum * 4;
+      noteEl.value = `Area: ${sqftNum.toLocaleString('en-IN')} sq ft (est. ৳${est.toLocaleString('en-IN')} @ ৳4/sq ft)`;
+    }
   }
 
   const msCount = bookingForm.querySelector<HTMLElement>('[data-ms-count]');
@@ -1408,5 +1417,128 @@ document.querySelectorAll<HTMLAnchorElement>('[data-gbp-badge]').forEach((badge)
       // Keep clean profile link fallback silently
     });
 });
+
+// ===== 14. Homepage Package & Sq Ft Calculator Widget =====
+document.querySelectorAll<HTMLElement>('[data-pkg-calc]').forEach((root) => {
+  const isBn = root.dataset.lang === 'bn';
+  const bookBase = root.dataset.bookBase || (isBn ? '/bn/book' : '/book');
+  const sqftRate = Math.max(1, Number(root.dataset.sqftRate) || 4);
+  const pricesMap = JSON.parse(root.dataset.prices || '{}') as Record<string, Record<string, number>>;
+  const descsMap = JSON.parse(root.dataset.descs || '{}') as Record<string, string>;
+
+  const toBn = (s: string | number) => String(s).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
+  const fmt = (n: number) => {
+    const s = Math.round(n).toLocaleString('en-IN');
+    return isBn ? toBn(s) : s;
+  };
+
+  let mode: 'flat' | 'sqft' = 'flat';
+  let flatSize = '2';
+  let selectedPkg = 'complete';
+  let sqftVal = 1200;
+
+  const totalEl = root.querySelector<HTMLElement>('[data-pc-total]');
+  const descEl = root.querySelector<HTMLElement>('[data-pc-desc]');
+  const ctaEl = root.querySelector<HTMLAnchorElement>('[data-pc-cta]');
+  const sqftInput = root.querySelector<HTMLInputElement>('[data-pc-sqft-input]');
+  const flatControls = root.querySelector<HTMLElement>('[data-pc-controls="flat"]');
+  const sqftControls = root.querySelector<HTMLElement>('[data-pc-controls="sqft"]');
+
+  const calcTotal = (pkgId: string) => {
+    if (mode === 'sqft') {
+      return Math.max(0, Math.round(sqftVal * sqftRate));
+    }
+    return pricesMap[flatSize]?.[pkgId] ?? 0;
+  };
+
+  const sync = () => {
+    // Tabs
+    root.querySelectorAll<HTMLButtonElement>('[data-pc-tab]').forEach((btn) => {
+      const active = btn.dataset.pcTab === mode;
+      btn.setAttribute('aria-selected', String(active));
+      btn.classList.toggle('is-active', active);
+    });
+    if (flatControls) flatControls.hidden = mode !== 'flat';
+    if (sqftControls) sqftControls.hidden = mode !== 'sqft';
+
+    // Flat size chips
+    root.querySelectorAll<HTMLButtonElement>('[data-pc-size]').forEach((btn) => {
+      const active = btn.dataset.pcSize === flatSize;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.classList.toggle('is-active', active);
+    });
+
+    // Sq ft presets
+    root.querySelectorAll<HTMLButtonElement>('[data-pc-sqft-preset]').forEach((btn) => {
+      const active = Number(btn.dataset.pcSqftPreset) === sqftVal;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.classList.toggle('is-active', active);
+    });
+
+    // 3 stacked cards
+    root.querySelectorAll<HTMLButtonElement>('[data-pc-pkg]').forEach((card) => {
+      const pkgId = card.dataset.pcPkg || '';
+      const active = pkgId === selectedPkg;
+      card.setAttribute('aria-checked', String(active));
+      card.classList.toggle('is-selected', active);
+      const priceEl = card.querySelector<HTMLElement>('[data-pc-card-price]');
+      if (priceEl) priceEl.textContent = `৳${fmt(calcTotal(pkgId))}`;
+    });
+
+    // Summary
+    const finalTotal = calcTotal(selectedPkg);
+    if (totalEl) totalEl.textContent = `৳${fmt(finalTotal)}`;
+    if (descEl) {
+      const baseDesc = descsMap[selectedPkg] || '';
+      if (mode === 'sqft') {
+        const calcLine = isBn
+          ? `${fmt(sqftVal)} স্কয়ার ফিট × ৳${toBn(sqftRate)} / স্ক. ফিট`
+          : `${fmt(sqftVal)} sq ft × ৳${sqftRate} / sq ft`;
+        descEl.textContent = `${calcLine} · ${baseDesc}`;
+      } else {
+        descEl.textContent = baseDesc;
+      }
+    }
+    if (ctaEl) {
+      ctaEl.href =
+        mode === 'sqft'
+          ? `${bookBase}?package=${encodeURIComponent(selectedPkg)}&sqft=${encodeURIComponent(String(sqftVal))}`
+          : `${bookBase}?size=${encodeURIComponent(flatSize)}&package=${encodeURIComponent(selectedPkg)}`;
+    }
+  };
+
+  root.querySelectorAll<HTMLButtonElement>('[data-pc-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      mode = btn.dataset.pcTab === 'sqft' ? 'sqft' : 'flat';
+      sync();
+    });
+  });
+  root.querySelectorAll<HTMLButtonElement>('[data-pc-size]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      flatSize = btn.dataset.pcSize || '2';
+      sync();
+    });
+  });
+  root.querySelectorAll<HTMLButtonElement>('[data-pc-sqft-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sqftVal = Math.max(0, Number(btn.dataset.pcSqftPreset) || 0);
+      if (sqftInput) sqftInput.value = String(sqftVal);
+      sync();
+    });
+  });
+  sqftInput?.addEventListener('input', () => {
+    sqftVal = Math.max(0, Number(sqftInput.value) || 0);
+    sync();
+  });
+  root.querySelectorAll<HTMLButtonElement>('[data-pc-pkg]').forEach((card) => {
+    card.addEventListener('click', () => {
+      selectedPkg = card.dataset.pcPkg || 'complete';
+      sync();
+    });
+  });
+
+  sync();
+});
+
 
 

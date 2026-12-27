@@ -471,8 +471,8 @@ function renderOverview(): string {
             .join('')}
         </div>
         <div class="chart-legend">
-          <span><i style="background:#00555a"></i>Completed Income</span>
-          <span><i style="background:#c5e3df"></i>Total Order Value</span>
+          <span><i style="background:#00d69f"></i>Completed Income</span>
+          <span><i style="background:#ff8f7f"></i>Total Order Value</span>
         </div>
       </div>
 

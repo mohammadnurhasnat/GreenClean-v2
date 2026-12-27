@@ -1,5 +1,17 @@
 .admin-body {
-  background: #f6fafa;
+  /* 3-Color Theme: Coral (#ef533d) + Mint (#00d69f) + Black (#142220) */
+  --deep: #142220;
+  --deep2: #223532;
+  --ink: #142220;
+  --muted: #52615f;
+  --orange: #ef533d;
+  --orange-deep: #d6402b;
+  --mint: #00d69f;
+  --mint-deep: #008c68;
+  --mint-soft: #e3f7f0;
+  --line: #cfd8d5;
+  --mist: #f3f5f4;
+  background: #f5f6f5;
   min-height: 100vh;
   color: var(--ink);
   font-family: var(--body);
@@ -10,7 +22,7 @@
   background: #ffffff;
   color: var(--deep);
   border-bottom: 2px solid var(--orange);
-  box-shadow: 0 2px 12px #00555a0a;
+  box-shadow: 0 2px 12px #1422200a;
   position: sticky;
   top: 0;
   z-index: 40;
@@ -87,7 +99,7 @@
   border: 1.5px solid #b9dad7;
   border-radius: 5px;
   padding: 1.8rem;
-  box-shadow: 0 12px 32px #00555a12;
+  box-shadow: 0 12px 32px #14222014;
 }
 .admin-login-card h1 { font-size: 1.55rem; color: var(--deep); margin-bottom: 0.35rem; }
 
@@ -110,7 +122,7 @@
   padding: 0.65rem;
   display: grid;
   gap: 0.25rem;
-  box-shadow: 0 4px 16px #00555a08;
+  box-shadow: 0 4px 16px #1422200a;
 }
 .crm-nav-btn {
   display: flex;
@@ -128,12 +140,12 @@
   text-align: left;
   transition: background-color 0.14s, color 0.14s, border-color 0.14s;
 }
-.crm-nav-btn:hover { background: #f1f9f7; color: var(--deep); }
+.crm-nav-btn:hover { background: var(--mint-soft); color: var(--deep); }
 .crm-nav-btn[aria-selected="true"] {
-  background: #e1f3f0;
-  border-color: #b4dbd6;
-  color: #00555a;
-  font-weight: 750;
+  background: var(--mint);
+  border-color: var(--deep);
+  color: var(--deep);
+  font-weight: 800;
 }
 .crm-nav-left {
   display: inline-flex;
@@ -152,12 +164,12 @@
 }
 .crm-nav-btn[aria-selected="true"] .crm-nav-badge {
   background: #fff;
-  color: #00555a;
+  color: var(--deep);
 }
 .crm-nav-badge.hot {
-  background: #ffefe1;
-  color: #c25100;
-  border: 1px solid #f6c89f;
+  background: #ffece9;
+  color: var(--orange-deep);
+  border: 1px solid #f5b3a9;
 }
 .crm-content { min-width: 0; }
 
@@ -187,7 +199,7 @@
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 5px;
-  box-shadow: 0 14px 36px #00383b2e;
+  box-shadow: 0 14px 36px #14222026;
   padding: 0.35rem;
   display: grid;
   gap: 0.15rem;
@@ -255,9 +267,9 @@
   white-space: nowrap;
 }
 .pill-group button[aria-pressed="true"] {
-  background: #dff2ef;
-  color: #00555a;
-  box-shadow: inset 0 0 0 1px #b1dad5;
+  background: var(--mint);
+  color: var(--deep);
+  box-shadow: inset 0 0 0 1px var(--deep);
 }
 
 /* ===== KPI Cards & Panels ===== */
@@ -273,10 +285,10 @@
   border-top: 4px solid var(--deep);
   border-radius: 5px;
   padding: 0.9rem 1rem;
-  box-shadow: 0 4px 14px #00555a08;
+  box-shadow: 0 4px 14px #14222008;
 }
 .kpi-card.accent { border-top-color: var(--orange); }
-.kpi-card.ok { border-top-color: #16a34a; }
+.kpi-card.ok { border-top-color: var(--mint); }
 .kpi-card span {
   display: block;
   font-size: 0.72rem;
@@ -309,7 +321,7 @@
   border: 1px solid var(--line);
   border-radius: 5px;
   padding: 1rem 1.1rem;
-  box-shadow: 0 4px 14px #00555a08;
+  box-shadow: 0 4px 14px #1422200a;
   min-width: 0;
 }
 .crm-panel + .crm-panel {
@@ -359,7 +371,7 @@
   color: var(--muted);
   margin-top: 0.18rem;
 }
-.period-tile .pt-meta b { color: #166534; }
+.period-tile .pt-meta b { color: var(--mint-deep); }
 
 /* Bar Chart (14-day revenue) */
 .bar-chart {
@@ -384,7 +396,7 @@
   width: 100%;
   max-width: 1.7rem;
   border-radius: 5px 5px 0 0;
-  background: #c5e3df;
+  background: #ff8f7f;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -395,7 +407,7 @@
 .bar-stack:hover { opacity: 0.85; }
 .bar-fill-income {
   width: 100%;
-  background: var(--deep);
+  background: var(--mint);
 }
 .bar-val {
   font-size: 0.62rem;
@@ -450,18 +462,23 @@
   font-size: 0.82rem;
 }
 .h-track {
-  height: 0.52rem;
+  height: 0.56rem;
   border-radius: 5px;
-  background: #e9f2f0;
+  background: #ecefef;
   overflow: hidden;
 }
 .h-fill {
   height: 100%;
   border-radius: 5px;
-  background: var(--deep);
+  background: var(--orange);
 }
-.h-fill.orange { background: var(--orange); }
-.h-fill.green { background: #16a34a; }
+.h-row:nth-child(5n + 1) .h-fill { background: #ef533d; }
+.h-row:nth-child(5n + 2) .h-fill { background: #00d69f; }
+.h-row:nth-child(5n + 3) .h-fill { background: #142220; }
+.h-row:nth-child(5n + 4) .h-fill { background: #3b82f6; }
+.h-row:nth-child(5n + 5) .h-fill { background: #f59e0b; }
+.h-fill.orange { background: var(--orange) !important; }
+.h-fill.green { background: var(--mint) !important; }
 
 /* Compact Analytics Rows (Pages, Exits, Clicks) */
 .stat-list { display: grid; }
@@ -554,14 +571,14 @@ details.order-item {
   margin: 0;
   max-width: none;
   overflow: hidden;
-  box-shadow: 0 3px 12px #00555a08;
+  box-shadow: 0 3px 12px #1422200a;
 }
 details.order-item.is-running {
   border-color: #f0c29b;
   border-left-color: var(--orange);
 }
 details.order-item[open] {
-  box-shadow: 0 10px 26px #00555a14;
+  box-shadow: 0 10px 26px #14222014;
 }
 details.order-item summary {
   list-style: none;
@@ -771,7 +788,7 @@ details.order-item[open] .order-chevron { transform: rotate(180deg); color: var(
   border-top: 1px dashed #d5e6e4;
   padding-top: 0.72rem;
 }
-.chip-link.edit { background: #eef7f6; border-color: #9dc9c4; color: #00555a; }
+.chip-link.edit { background: var(--mint-soft); border-color: #8fd8bf; color: var(--deep); }
 .chip-link.inv { background: #e8fbf5; border-color: #5eead4; color: #0f766e; }
 .chip-link.rev { background: #fff8e1; border-color: #f4c137; color: #855800; }
 .gbp-admin-form {
@@ -830,7 +847,7 @@ details.order-item.is-hold .order-serial {
   width: min(calc(100% - 1.5rem), 38rem);
   max-height: 90vh;
   background: transparent;
-  box-shadow: 0 24px 60px #00383b2e;
+  box-shadow: 0 24px 60px #14222026;
 }
 .crm-modal::backdrop {
   background: rgba(15, 47, 49, 0.35);
@@ -925,7 +942,7 @@ details.order-item.is-hold .order-serial {
   border-radius: 5px;
   font-weight: 700;
   font-size: 0.9rem;
-  box-shadow: 0 10px 26px #00555a1c;
+  box-shadow: 0 10px 26px #1422201a;
   z-index: 60;
 }
 .admin-toast.bad {
@@ -972,9 +989,9 @@ details.order-item.is-hold .order-serial {
     cursor: pointer;
   }
   .crm-seg-switch button[aria-pressed="true"] {
-    background: #e1f3f0;
-    color: #00555a;
-    box-shadow: inset 0 0 0 1px #b1dad5;
+    background: var(--mint);
+    color: var(--deep);
+    box-shadow: inset 0 0 0 1px var(--deep);
   }
 
   .crm-bottom-nav {
@@ -986,8 +1003,8 @@ details.order-item.is-hold .order-serial {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     background: #fff;
-    border-top: 1px solid var(--line);
-    box-shadow: 0 -6px 24px #00383b10;
+    border-top: 1.5px solid var(--line);
+    box-shadow: 0 -6px 24px #1422200e;
     padding: 0.28rem 0.2rem calc(0.32rem + env(safe-area-inset-bottom, 0px));
   }
   .crm-tab-btn {
@@ -1071,12 +1088,12 @@ details.order-item.is-hold .order-serial {
   .crm-mobile-hero {
     display: grid;
     gap: 0.65rem;
-    background: linear-gradient(135deg, #e7f6f3 0%, #f7fcfb 100%);
+    background: linear-gradient(135deg, #dffaf2 0%, #f6fffc 100%);
     color: var(--ink);
-    border: 1.5px solid #b9ddd8;
+    border: 1.5px solid var(--deep);
     border-radius: 5px;
     padding: 1.1rem 1.15rem;
-    box-shadow: 0 6px 20px #00555a10;
+    box-shadow: 3px 3px 0 #14222014;
     margin-bottom: 0.75rem;
   }
   .mh-top {
@@ -1087,17 +1104,17 @@ details.order-item.is-hold .order-serial {
   }
   .mh-label {
     font-size: 0.76rem;
-    font-weight: 750;
+    font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #2c5b5e;
+    color: var(--deep);
   }
   .mh-chip {
-    background: #fff0e2;
-    color: #c25100;
-    border: 1px solid #f7c79d;
+    background: var(--orange);
+    color: #ffffff;
+    border: 1px solid var(--deep);
     font-size: 0.72rem;
-    font-weight: 750;
+    font-weight: 800;
     padding: 0.16rem 0.55rem;
     border-radius: 5px;
   }
@@ -1110,18 +1127,18 @@ details.order-item.is-hold .order-serial {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0.7rem;
-    border-top: 1px solid #cce3e0;
+    border-top: 1px solid #a8dfd0;
     padding-top: 0.65rem;
   }
   .mh-row small {
     display: block;
     font-size: 0.72rem;
-    color: #365d60;
-    font-weight: 600;
+    color: var(--muted);
+    font-weight: 650;
   }
   .mh-row strong {
     display: block;
-    font: 750 1.05rem/1.25 var(--display);
+    font: 800 1.05rem/1.25 var(--display);
     color: var(--deep);
     margin-top: 0.08rem;
   }
@@ -1135,10 +1152,14 @@ details.order-item.is-hold .order-serial {
   .ms-tile {
     background: #fff;
     border: 1px solid var(--line);
+    border-top: 3px solid var(--deep);
     border-radius: 5px;
     padding: 0.65rem 0.5rem;
     text-align: center;
   }
+  .ms-tile:nth-child(1) { border-top-color: var(--orange); }
+  .ms-tile:nth-child(2) { border-top-color: var(--mint); }
+  .ms-tile:nth-child(3) { border-top-color: var(--deep); }
   .ms-tile strong {
     display: block;
     font: 800 1.25rem/1.15 var(--display);

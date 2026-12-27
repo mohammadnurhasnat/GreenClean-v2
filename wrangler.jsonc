@@ -33,6 +33,8 @@
     "TURNSTILE_MODE": "enforce",
     "PUBLIC_SITE_URL": "https://greenclean-v2.mohammadnurhasnat.workers.dev",
     "PUBLIC_FACEBOOK_URL": "https://www.facebook.com/greenclean.dhaka",
-    "PUBLIC_CONTACT_EMAIL": "gcleanbd@gmail.com"
+    "PUBLIC_CONTACT_EMAIL": "gcleanbd@gmail.com",
+    "GOOGLE_PROFILE_URL": "https://share.google/quXsPQF2Cj1FjbaNI",
+    "GOOGLE_REVIEW_URL": "https://g.page/r/CbAFab508NpnEBM/review"
   }
 }

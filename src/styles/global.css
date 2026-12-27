@@ -1948,6 +1948,53 @@ html.gc-sel-open { overflow: hidden; }
   color: #4f3400;
 }
 
+/* ===== Hero Live Google Rating Badge ===== */
+.gbp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.72rem;
+  margin-top: 1rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: 5px;
+  border: 1px solid #d5e4e2;
+  background: #ffffff;
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: 0 3px 10px rgba(0, 85, 90, 0.06);
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.gbp-badge:hover {
+  border-color: #9dc9c4;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 85, 90, 0.1);
+}
+.gbp-g { flex-shrink: 0; }
+.gbp-meta { display: grid; line-height: 1.2; }
+.gbp-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+.gbp-score {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #1a2326;
+}
+.gbp-stars {
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  background: linear-gradient(90deg, #fbbc04 var(--gbp-fill, 95%), #d6dde0 var(--gbp-fill, 95%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.gbp-sub {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #5b696d;
+  margin-top: 0.1rem;
+}
+
 /* ===== View Transitions & Reduced Motion ===== */
 @view-transition { navigation: auto; }
 ::view-transition-old(root) { animation: 0.16s ease-out both vt-out; }

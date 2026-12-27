@@ -12,6 +12,7 @@ export const SITE = {
   siteUrl: (env.PUBLIC_SITE_URL || 'https://greenclean-v2.mohammadnurhasnat.workers.dev').replace(/\/$/, ''),
   facebookUrl: env.PUBLIC_FACEBOOK_URL || 'https://www.facebook.com/greenclean.dhaka',
   contactEmail: env.PUBLIC_CONTACT_EMAIL || 'gcleanbd@gmail.com',
+  googleProfileUrl: 'https://share.google/quXsPQF2Cj1FjbaNI',
   googleReviewUrl: 'https://g.page/r/CbAFab508NpnEBM/review',
   turnstileSitekey: env.PUBLIC_TURNSTILE_SITEKEY || '0x4AAAAAAG_MWkXIuOxB1arj',
   address: {

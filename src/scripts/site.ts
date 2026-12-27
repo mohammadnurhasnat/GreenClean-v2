@@ -1370,3 +1370,43 @@ if (customSelectForm) {
   });
 }
 
+// ===== 13. Live Google Business Profile Rating Badge Sync =====
+document.querySelectorAll<HTMLAnchorElement>('[data-gbp-badge]').forEach((badge) => {
+  const bLang = badge.dataset.lang === 'bn' ? 'bn' : 'en';
+  const scoreEl = badge.querySelector<HTMLElement>('[data-gbp-score]');
+  const starsEl = badge.querySelector<HTMLElement>('[data-gbp-stars]');
+  const subEl = badge.querySelector<HTMLElement>('[data-gbp-sub]');
+  const toBnDigits = (s: string) => s.replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
+
+  fetch('/api/google-rating')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data: { configured?: boolean; rating?: number | null; count?: number | null; profileUrl?: string } | null) => {
+      if (!data) return;
+      if (data.profileUrl) badge.href = data.profileUrl;
+      if (!data.configured || typeof data.rating !== 'number') return;
+
+      const scoreText = data.rating.toFixed(1);
+      if (scoreEl) scoreEl.textContent = bLang === 'bn' ? toBnDigits(scoreText) : scoreText;
+      if (starsEl) {
+        const pct = Math.max(0, Math.min(100, (data.rating / 5) * 100));
+        starsEl.style.setProperty('--gbp-fill', `${pct}%`);
+        starsEl.hidden = false;
+      }
+      if (subEl) {
+        const countNum = typeof data.count === 'number' ? data.count : null;
+        subEl.textContent =
+          countNum !== null
+            ? bLang === 'bn'
+              ? `গুগল রেটিং · ${toBnDigits(String(countNum))}+ রিভিউ`
+              : `Google Rating · ${countNum} reviews`
+            : bLang === 'bn'
+              ? 'গুগল রেটিং'
+              : 'Google Rating';
+      }
+    })
+    .catch(() => {
+      // Keep clean profile link fallback silently
+    });
+});
+
+

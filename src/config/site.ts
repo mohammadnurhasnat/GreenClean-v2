@@ -9,7 +9,7 @@ export const SITE = {
   phoneDigits: '8801577464706',
   whatsappUrl: 'https://wa.me/8801577464706',
   // Replace via .env / wrangler.jsonc vars when adding a custom domain or socials
-  siteUrl: (env.PUBLIC_SITE_URL || 'https://greenclean-v2.mohammadnurhasnat.workers.dev').replace(/\/$/, ''),
+  siteUrl: (env.PUBLIC_SITE_URL || 'https://greencleanbd.com').replace(/\/$/, ''),
   facebookUrl: env.PUBLIC_FACEBOOK_URL || 'https://www.facebook.com/greenclean.dhaka',
   contactEmail: env.PUBLIC_CONTACT_EMAIL || 'gcleanbd@gmail.com',
   googleProfileUrl: 'https://share.google/quXsPQF2Cj1FjbaNI',

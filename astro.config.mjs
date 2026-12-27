@@ -3,7 +3,7 @@ import cloudflare from '@astrojs/cloudflare';
 import sitemap from '@astrojs/sitemap';
 
 const siteUrl =
-  process.env.PUBLIC_SITE_URL || 'https://greenclean-v2.mohammadnurhasnat.workers.dev';
+  process.env.PUBLIC_SITE_URL || 'https://greencleanbd.com';
 
 export default defineConfig({
   site: siteUrl,

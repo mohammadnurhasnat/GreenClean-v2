@@ -44,7 +44,7 @@
   color: #c25100;
   border: 1px solid #f7c79d;
   padding: 0.14rem 0.5rem;
-  border-radius: 999px;
+  border-radius: 5px;
 }
 .admin-header-actions {
   display: flex;
@@ -57,7 +57,7 @@
   min-height: 2.1rem;
   padding: 0.25rem 0.85rem;
   font-size: 0.82rem;
-  border-radius: 999px;
+  border-radius: 5px;
   white-space: nowrap;
 }
 .admin-top .btn.ghost {
@@ -85,7 +85,7 @@
   width: min(100%, 25rem);
   background: #fff;
   border: 1.5px solid #b9dad7;
-  border-radius: 18px;
+  border-radius: 5px;
   padding: 1.8rem;
   box-shadow: 0 12px 32px #00555a12;
 }
@@ -106,7 +106,7 @@
   top: 4.9rem;
   background: #fff;
   border: 1px solid #d4e6e4;
-  border-radius: 16px;
+  border-radius: 5px;
   padding: 0.65rem;
   display: grid;
   gap: 0.25rem;
@@ -123,7 +123,7 @@
   color: var(--ink);
   font: 650 0.91rem var(--body);
   padding: 0.62rem 0.78rem;
-  border-radius: 10px;
+  border-radius: 5px;
   cursor: pointer;
   text-align: left;
   transition: background-color 0.14s, color 0.14s, border-color 0.14s;
@@ -146,7 +146,7 @@
   font-size: 0.72rem;
   font-weight: 750;
   padding: 0.1rem 0.45rem;
-  border-radius: 999px;
+  border-radius: 5px;
   background: var(--mist);
   color: var(--deep);
 }
@@ -167,7 +167,7 @@
 .admin-icon-btn {
   width: 2.3rem;
   height: 2.3rem;
-  border-radius: 999px;
+  border-radius: 5px;
   border: 1.5px solid #c3dedb;
   background: #f5fbfa;
   color: var(--deep);
@@ -186,7 +186,7 @@
   min-width: 11.2rem;
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 5px;
   box-shadow: 0 14px 36px #00383b2e;
   padding: 0.35rem;
   display: grid;
@@ -201,7 +201,7 @@
   color: var(--ink);
   font: 650 0.9rem var(--body);
   padding: 0.62rem 0.78rem;
-  border-radius: 9px;
+  border-radius: 5px;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -242,7 +242,7 @@
   background: #fff;
   border: 1px solid var(--line);
   padding: 0.22rem;
-  border-radius: 999px;
+  border-radius: 5px;
 }
 .pill-group button {
   border: 0;
@@ -250,7 +250,7 @@
   color: var(--ink);
   font: 700 0.8rem var(--body);
   padding: 0.36rem 0.75rem;
-  border-radius: 999px;
+  border-radius: 5px;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -271,7 +271,7 @@
   background: #fff;
   border: 1px solid var(--line);
   border-top: 4px solid var(--deep);
-  border-radius: 14px;
+  border-radius: 5px;
   padding: 0.9rem 1rem;
   box-shadow: 0 4px 14px #00555a08;
 }
@@ -307,7 +307,7 @@
 .crm-panel {
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 5px;
   padding: 1rem 1.1rem;
   box-shadow: 0 4px 14px #00555a08;
   min-width: 0;
@@ -337,7 +337,7 @@
 .period-tile {
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 5px;
   padding: 0.78rem 0.9rem;
 }
 .period-tile h3 {
@@ -380,7 +380,7 @@
 .bar-stack {
   width: 100%;
   max-width: 1.7rem;
-  border-radius: 6px 6px 0 0;
+  border-radius: 5px 5px 0 0;
   background: #c5e3df;
   display: flex;
   flex-direction: column;
@@ -448,13 +448,13 @@
 }
 .h-track {
   height: 0.52rem;
-  border-radius: 999px;
+  border-radius: 5px;
   background: #e9f2f0;
   overflow: hidden;
 }
 .h-fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: 5px;
   background: var(--deep);
 }
 .h-fill.orange { background: var(--orange); }
@@ -494,7 +494,7 @@
   background: #fff0e3;
   color: #9a4405;
   padding: 0.14rem 0.48rem;
-  border-radius: 999px;
+  border-radius: 5px;
   font-size: 0.72rem;
 }
 
@@ -502,7 +502,7 @@
 .admin-toolbar {
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 5px;
   padding: 0.8rem;
   display: flex;
   flex-wrap: wrap;
@@ -546,7 +546,7 @@ details.order-item {
   background: #fff;
   border: 1px solid var(--line);
   border-left: 5px solid var(--deep);
-  border-radius: 14px;
+  border-radius: 5px;
   padding: 0;
   margin: 0;
   max-width: none;
@@ -580,7 +580,7 @@ details.order-item.is-running summary:hover { background: #fffaf4; }
   min-width: 2rem;
   height: 1.7rem;
   padding: 0 0.45rem;
-  border-radius: 999px;
+  border-radius: 5px;
   background: var(--mist);
   border: 1px solid var(--line);
   color: var(--deep);
@@ -697,7 +697,7 @@ details.order-item[open] .order-chevron { transform: rotate(180deg); color: var(
   font-weight: 750;
   text-transform: uppercase;
   padding: 0.1rem 0.42rem;
-  border-radius: 6px;
+  border-radius: 5px;
   background: #e9f2f0;
   color: var(--deep);
 }
@@ -714,7 +714,7 @@ details.order-item[open] .order-chevron { transform: rotate(180deg); color: var(
   gap: 0.25rem;
   min-height: 2.1rem;
   padding: 0.24rem 0.72rem;
-  border-radius: 999px;
+  border-radius: 5px;
   font-size: 0.8rem;
   font-weight: 700;
   text-decoration: none;
@@ -734,7 +734,7 @@ details.order-item[open] .order-chevron { transform: rotate(180deg); color: var(
   min-height: 2.4rem;
   padding: 0.3rem 0.6rem;
   font-size: 0.88rem;
-  border-radius: 10px;
+  border-radius: 5px;
 }
 .status-select { font-weight: 700; }
 
@@ -744,7 +744,7 @@ details.order-item[open] .order-chevron { transform: rotate(180deg); color: var(
   font-weight: 750;
   text-transform: uppercase;
   padding: 0.14rem 0.5rem;
-  border-radius: 999px;
+  border-radius: 5px;
   background: var(--band-bg);
   color: var(--deep);
 }
@@ -755,7 +755,7 @@ details.order-item[open] .order-chevron { transform: rotate(180deg); color: var(
 .admin-empty {
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 5px;
   padding: 2rem 1.2rem;
   text-align: center;
   color: var(--muted);
@@ -792,7 +792,7 @@ details.order-item.is-hold .order-serial {
 .crm-modal {
   padding: 0;
   border: 0;
-  border-radius: 18px;
+  border-radius: 5px;
   width: min(calc(100% - 1.5rem), 38rem);
   max-height: 90vh;
   background: transparent;
@@ -808,7 +808,7 @@ details.order-item.is-hold .order-serial {
   max-height: 90vh;
   background: #fff;
   border: 1px solid #cce3e0;
-  border-radius: 18px;
+  border-radius: 5px;
   overflow: hidden;
 }
 .crm-modal-head {
@@ -825,7 +825,7 @@ details.order-item.is-hold .order-serial {
 .crm-modal-x {
   width: 2.1rem;
   height: 2.1rem;
-  border-radius: 999px;
+  border-radius: 5px;
   border: 1px solid #c3dedb;
   background: #fff;
   color: var(--ink);
@@ -860,7 +860,7 @@ details.order-item.is-hold .order-serial {
   padding: 0.38rem 0.68rem;
   font: 500 0.92rem var(--body);
   border: 1px solid #bdd8d5;
-  border-radius: 10px;
+  border-radius: 5px;
   background: #fff;
   color: var(--ink);
 }
@@ -888,7 +888,7 @@ details.order-item.is-hold .order-serial {
   color: #065f46;
   border: 1.5px solid #6ee7b7;
   padding: 0.7rem 1.1rem;
-  border-radius: 12px;
+  border-radius: 5px;
   font-weight: 700;
   font-size: 0.9rem;
   box-shadow: 0 10px 26px #00555a1c;
@@ -924,7 +924,7 @@ details.order-item.is-hold .order-serial {
     gap: 0.25rem;
     background: #fff;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: 5px;
     padding: 0.22rem;
     margin-bottom: 0.85rem;
   }
@@ -934,7 +934,7 @@ details.order-item.is-hold .order-serial {
     color: var(--ink);
     font: 700 0.86rem var(--body);
     padding: 0.5rem 0.6rem;
-    border-radius: 9px;
+    border-radius: 5px;
     cursor: pointer;
   }
   .crm-seg-switch button[aria-pressed="true"] {
@@ -979,7 +979,7 @@ details.order-item.is-hold .order-serial {
     top: -0.28rem;
     width: 1.8rem;
     height: 3px;
-    border-radius: 0 0 4px 4px;
+    border-radius: 0 0 5px 5px;
     background: var(--orange);
   }
   .crm-tab-icon-wrap {
@@ -994,7 +994,7 @@ details.order-item.is-hold .order-serial {
     min-width: 1.05rem;
     height: 1.05rem;
     padding: 0 0.24rem;
-    border-radius: 999px;
+    border-radius: 5px;
     background: var(--orange);
     color: #fff;
     font: 800 0.62rem/1.05rem var(--body);
@@ -1022,7 +1022,7 @@ details.order-item.is-hold .order-serial {
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-    border-radius: 12px;
+    border-radius: 5px;
     padding: 0.2rem;
   }
   .pill-group button {
@@ -1040,7 +1040,7 @@ details.order-item.is-hold .order-serial {
     background: linear-gradient(135deg, #e7f6f3 0%, #f7fcfb 100%);
     color: var(--ink);
     border: 1.5px solid #b9ddd8;
-    border-radius: 18px;
+    border-radius: 5px;
     padding: 1.1rem 1.15rem;
     box-shadow: 0 6px 20px #00555a10;
     margin-bottom: 0.75rem;
@@ -1065,7 +1065,7 @@ details.order-item.is-hold .order-serial {
     font-size: 0.72rem;
     font-weight: 750;
     padding: 0.16rem 0.55rem;
-    border-radius: 999px;
+    border-radius: 5px;
   }
   .mh-total {
     font: 800 2rem/1.1 var(--display);
@@ -1101,7 +1101,7 @@ details.order-item.is-hold .order-serial {
   .ms-tile {
     background: #fff;
     border: 1px solid var(--line);
-    border-radius: 13px;
+    border-radius: 5px;
     padding: 0.65rem 0.5rem;
     text-align: center;
   }
@@ -1124,7 +1124,7 @@ details.order-item.is-hold .order-serial {
     gap: 0;
     background: #fff;
     border: 1px solid var(--line);
-    border-radius: 14px;
+    border-radius: 5px;
     overflow: hidden;
     margin-bottom: 0.9rem;
   }

@@ -139,7 +139,7 @@ section { padding: 3.2rem 0; }
   min-height: 2.9rem;
   font: 700 1rem var(--body);
   cursor: pointer;
-  border-radius: 999px;
+  border-radius: 5px;
   justify-content: center;
   align-items: center;
   gap: 0.4rem;
@@ -275,7 +275,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
     height: 44px;
     background: #111111;
     border: 0;
-    border-radius: 6px;
+    border-radius: 5px;
     cursor: pointer;
     display: flex;
     flex-direction: column;
@@ -298,7 +298,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
     background: #111111;
     color: #ffffff;
     border: 0;
-    border-radius: 6px;
+    border-radius: 5px;
     font: 600 14px/1 var(--body);
     text-decoration: none;
     display: inline-flex;
@@ -317,7 +317,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
     background: #111111;
     color: #ffffff;
     border: 0;
-    border-radius: 6px;
+    border-radius: 5px;
     font: 600 14px/1 var(--body);
     cursor: pointer;
     opacity: 0;
@@ -630,7 +630,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
   border-color: var(--deep);
 }
 .bt-photo .photo {
-  border-radius: 14px;
+  border-radius: 5px;
   transform: rotate(1.5deg);
   box-shadow: 0 18px 40px #00555a26;
 }
@@ -686,14 +686,14 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
 .board {
   border: 2px solid var(--deep);
   background: #fff;
-  border-radius: 22px;
+  border-radius: 5px;
   padding: 1.2rem;
   box-shadow: 0 10px 30px #00555a14;
 }
 .panel {
   border: 1px solid var(--line);
   background: #fff;
-  border-radius: 14px;
+  border-radius: 5px;
   padding: 1.2rem;
   box-shadow: 0 10px 30px #00555a14;
 }
@@ -704,7 +704,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
   color: var(--ink);
   cursor: pointer;
   background: #fff;
-  border-radius: 999px;
+  border-radius: 5px;
   padding: 0.3rem 0.85rem;
   text-decoration: none;
 }
@@ -753,7 +753,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
   gap: 0.55rem;
   background: #fff;
   border: 1.5px solid #b9dad7;
-  border-radius: 999px;
+  border-radius: 5px;
   padding: 0.25rem 0.5rem 0.25rem 0.95rem;
   min-height: 3rem;
   box-shadow: 0 4px 14px #00555a0d;
@@ -781,7 +781,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
   width: 2rem;
   height: 2rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: 5px;
   background: var(--mist);
   color: var(--deep);
   font: 700 1.2rem/1 var(--body);
@@ -800,7 +800,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
 .svc-empty {
   background: #fff;
   border: 1px solid #b9dad7;
-  border-radius: 12px;
+  border-radius: 5px;
   padding: 1.6rem 1.2rem;
   text-align: center;
   margin-top: 0.6rem;
@@ -822,7 +822,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
   color: var(--ink);
   font: 650 0.88rem/1.2 var(--body);
   padding: 0.46rem 0.88rem;
-  border-radius: 999px;
+  border-radius: 5px;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.14s, border-color 0.14s, color 0.14s;
@@ -833,7 +833,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
   background: var(--mist);
   color: var(--deep);
   padding: 0.08rem 0.4rem;
-  border-radius: 999px;
+  border-radius: 5px;
 }
 .cat-tab:hover { border-color: var(--deep); color: var(--deep); }
 .cat-tab[aria-selected="true"] {
@@ -877,7 +877,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
   background: var(--band-bg);
   color: var(--deep);
   padding: 0.28rem 0.6rem;
-  border-radius: 999px;
+  border-radius: 5px;
   white-space: nowrap;
 }
 .list.svc {
@@ -890,7 +890,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
   flex-direction: column;
   background: #fff;
   border: 1px solid #c2dbd8;
-  border-radius: 8px;
+  border-radius: 5px;
   box-shadow: none;
   padding: 1rem 1.1rem 0.6rem;
   overflow: hidden;
@@ -904,7 +904,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
 .svc .ic { display: none; }
 .list.svc h3 { display: block; font-size: 1.08rem; }
 .list.svc h3 a { color: var(--deep); }
-.svc h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+.svc h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 5px; }
 .list.svc p { color: var(--muted); font-size: 0.92rem; line-height: 1.5; margin-bottom: 0.5rem; }
 .svc .ft {
   margin-top: auto;
@@ -1063,7 +1063,7 @@ details p { margin: 0.6rem 0 0; }
   aspect-ratio: 4 / 3;
   object-fit: cover;
   background: var(--mist) var(--terrazzo);
-  border-radius: 18px;
+  border-radius: 5px;
   width: 100%;
   height: auto;
 }
@@ -1101,7 +1101,7 @@ input, select, textarea {
   font: 400 1rem var(--body);
   font-size: max(1rem, 1em);
   background: #fff;
-  border-radius: 10px;
+  border-radius: 5px;
   padding: 0.55rem 0.75rem;
 }
 input:user-invalid, select:user-invalid, textarea:user-invalid {
@@ -1113,7 +1113,7 @@ input[type="checkbox"] { width: 1.2rem; min-height: 1.2rem; accent-color: var(--
 .note {
   background: var(--mist);
   border-left: 5px solid var(--teal);
-  border-radius: 10px;
+  border-radius: 5px;
   padding: 0.8rem 1rem;
 }
 .note.bad { background: #fdecea; border-color: #b3261e; color: #5f1410; }
@@ -1122,7 +1122,7 @@ input[type="checkbox"] { width: 1.2rem; min-height: 1.2rem; accent-color: var(--
   background: var(--deep);
   color: #fff;
   font: 700 1.25rem var(--body);
-  border-radius: 14px;
+  border-radius: 5px;
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
@@ -1145,7 +1145,7 @@ input[type="checkbox"] { width: 1.2rem; min-height: 1.2rem; accent-color: var(--
 .quote-summary {
   background: var(--mist);
   border: 1.5px solid var(--line);
-  border-radius: 12px;
+  border-radius: 5px;
   padding: 0.9rem 1rem;
   display: grid;
   gap: 0.35rem;
@@ -1162,7 +1162,7 @@ input[type="checkbox"] { width: 1.2rem; min-height: 1.2rem; accent-color: var(--
 .quote-summary .q-disc { color: #0a6e4b; font-weight: 600; }
 .status-badge {
   display: inline-block;
-  border-radius: 999px;
+  border-radius: 5px;
   padding: 0.2rem 0.7rem;
   font-size: 0.82rem;
   font-weight: 700;
@@ -1179,7 +1179,7 @@ input[type="checkbox"] { width: 1.2rem; min-height: 1.2rem; accent-color: var(--
   margin-top: 1.2rem;
   border: 2px solid var(--deep);
   background: var(--mist);
-  border-radius: 14px;
+  border-radius: 5px;
   padding: 1.1rem 1.2rem;
 }
 .estimate-box .est-price {
@@ -1239,7 +1239,7 @@ footer > p {
 footer .social a {
   width: clamp(30px, 2.6vw, 34px);
   height: clamp(30px, 2.6vw, 34px);
-  border-radius: 10px;
+  border-radius: 5px;
   border: 0;
   color: #fff;
   display: grid;
@@ -1306,7 +1306,7 @@ footer .social a:hover { color: #fff; filter: brightness(1.1); text-decoration: 
 .track-card {
   background: #fff;
   border: 2px solid var(--deep);
-  border-radius: 18px;
+  border-radius: 5px;
   padding: 1.3rem 1.4rem;
   box-shadow: 0 10px 28px #00555a12;
 }
@@ -1322,7 +1322,7 @@ footer .social a:hover { color: #fff; filter: brightness(1.1); text-decoration: 
   font-weight: 700;
   font-size: 0.86rem;
   padding: 0.3rem 0.8rem;
-  border-radius: 999px;
+  border-radius: 5px;
 }
 .track-pill.active {
   background: #fff0e3;
@@ -1348,7 +1348,7 @@ footer .social a:hover { color: #fff; filter: brightness(1.1); text-decoration: 
   background: #fff;
   border: 1px solid var(--line);
   border-left: 5px solid var(--deep);
-  border-radius: 14px;
+  border-radius: 5px;
   padding: 1rem 1.1rem;
   box-shadow: 0 6px 18px #00555a0d;
 }
@@ -1376,7 +1376,7 @@ footer .social a:hover { color: #fff; filter: brightness(1.1); text-decoration: 
   min-width: 1.85rem;
   height: 1.6rem;
   padding: 0 0.4rem;
-  border-radius: 999px;
+  border-radius: 5px;
   background: var(--mist);
   border: 1px solid var(--line);
   color: var(--deep);
@@ -1464,7 +1464,7 @@ footer .social a:hover { color: #fff; filter: brightness(1.1); text-decoration: 
   align-items: center;
   background: #fff;
   border: 2px solid var(--deep);
-  border-radius: 999px;
+  border-radius: 5px;
   padding: 0.25rem 0.6rem 0.25rem 0.95rem;
   box-shadow: 0 10px 28px #00555a18;
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -1508,7 +1508,7 @@ footer .social a:hover { color: #fff; filter: brightness(1.1); text-decoration: 
 .lt-clear {
   width: 2rem;
   height: 2rem;
-  border-radius: 999px;
+  border-radius: 5px;
   border: 0;
   background: var(--mist);
   color: var(--deep);
@@ -1629,7 +1629,7 @@ html.menu-open .wa-fab {
 .multi-svc-picker {
   margin-top: 0.55rem;
   border: 1.5px dashed #b9d5d2;
-  border-radius: 12px;
+  border-radius: 5px;
   background: #f8fcfb;
   overflow: hidden;
 }
@@ -1652,7 +1652,7 @@ html.menu-open .wa-fab {
   min-width: 1.45rem;
   height: 1.45rem;
   padding: 0 0.35rem;
-  border-radius: 999px;
+  border-radius: 5px;
   background: var(--orange);
   color: #fff;
   font-size: 0.78rem;
@@ -1685,7 +1685,7 @@ html.menu-open .wa-fab {
   align-items: center;
   gap: 0.32rem;
   padding: 0.28rem 0.62rem;
-  border-radius: 999px;
+  border-radius: 5px;
   border: 1px solid #c2dbd8;
   background: #fff;
   font-size: 0.8rem;
@@ -1710,7 +1710,7 @@ html.menu-open .wa-fab {
   align-items: center;
   gap: 0.3rem;
   padding: 0.22rem 0.6rem;
-  border-radius: 999px;
+  border-radius: 5px;
   background: #fff2ef;
   border: 1px solid #f5b3a8;
   color: #9e2918;
@@ -1744,7 +1744,7 @@ html.menu-open .wa-fab {
   min-height: 2.85rem;
   padding: 0.55rem 0.85rem;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 5px;
   background: #fff;
   color: var(--ink);
   font: 500 1rem/1.35 var(--body);
@@ -1798,7 +1798,7 @@ html.gc-sel-open { overflow: hidden; }
   max-height: 78vh;
   background: #fff;
   border: 1px solid #cce3e0;
-  border-radius: 20px 20px 0 0;
+  border-radius: 5px 5px 0 0;
   box-shadow: 0 -10px 40px rgba(0, 56, 59, 0.22);
   display: flex;
   flex-direction: column;
@@ -1809,7 +1809,7 @@ html.gc-sel-open { overflow: hidden; }
 .gc-sel-backdrop.is-open .gc-sel-dialog { transform: translateY(0); }
 @media (width >= 640px) {
   .gc-sel-dialog {
-    border-radius: 20px;
+    border-radius: 5px;
     box-shadow: 0 24px 60px rgba(0, 56, 59, 0.26);
     transform: translateY(12px) scale(0.98);
   }
@@ -1832,7 +1832,7 @@ html.gc-sel-open { overflow: hidden; }
 .gc-sel-x {
   width: 2rem;
   height: 2rem;
-  border-radius: 999px;
+  border-radius: 5px;
   border: 1px solid #c3dedb;
   background: #fff;
   color: var(--ink);
@@ -1853,7 +1853,7 @@ html.gc-sel-open { overflow: hidden; }
   min-height: 2.5rem;
   padding: 0.4rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 5px;
   background: #f9fcfc;
   color: var(--ink);
   font: 500 0.95rem var(--body);
@@ -1881,7 +1881,7 @@ html.gc-sel-open { overflow: hidden; }
 .gc-sel-opt {
   width: 100%;
   border: 0;
-  border-radius: 11px;
+  border-radius: 5px;
   background: transparent;
   color: var(--ink);
   font: 500 0.97rem/1.35 var(--body);

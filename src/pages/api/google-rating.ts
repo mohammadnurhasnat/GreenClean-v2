@@ -1,6 +1,11 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { jsonResponse } from '../../lib/security';
+import {
+  DEFAULT_GOOGLE_PROFILE_URL,
+  DEFAULT_GOOGLE_REVIEW_URL,
+  readManualGoogleRating,
+} from '../../lib/google-rating';
 
 export const prerender = false;
 
@@ -10,55 +15,35 @@ interface PlaceApiResponse {
   googleMapsUri?: string;
 }
 
-const DEFAULT_PROFILE_URL = 'https://share.google/quXsPQF2Cj1FjbaNI';
-const DEFAULT_REVIEW_URL = 'https://g.page/r/CbAFab508NpnEBM/review';
-
 export const GET: APIRoute = async () => {
   const cfEnv = env as unknown as Record<string, string | undefined>;
   const apiKey = (cfEnv.GOOGLE_PLACES_API_KEY || '').trim();
   const placeId = (cfEnv.GOOGLE_PLACE_ID || '').trim();
-  const profileUrl = (cfEnv.GOOGLE_PROFILE_URL || DEFAULT_PROFILE_URL).trim();
-  const reviewUrl = (cfEnv.GOOGLE_REVIEW_URL || DEFAULT_REVIEW_URL).trim();
+  const profileUrl = (cfEnv.GOOGLE_PROFILE_URL || DEFAULT_GOOGLE_PROFILE_URL).trim();
+  const reviewUrl = (cfEnv.GOOGLE_REVIEW_URL || DEFAULT_GOOGLE_REVIEW_URL).trim();
 
   // 1) Check admin-saved manual Google Rating in D1 first (100% free, instant update)
-  try {
-    const db = env.DB;
-    if (db) {
-      const res = await db
-        .prepare(`SELECT key, value FROM site_settings WHERE key IN ('google_rating', 'google_review_count')`)
-        .all<{ key: string; value: string }>();
-      const map = new Map((res.results || []).map((r) => [r.key, r.value]));
-      const ratingStr = map.get('google_rating');
-      const countStr = map.get('google_review_count');
-      const ratingNum = ratingStr !== undefined ? Number(ratingStr) : NaN;
-      if (Number.isFinite(ratingNum) && ratingNum >= 1 && ratingNum <= 5) {
-        const countNum =
-          countStr !== undefined && countStr !== '' && Number.isFinite(Number(countStr))
-            ? Math.max(0, Math.round(Number(countStr)))
-            : null;
-        return new Response(
-          JSON.stringify({
-            ok: true,
-            configured: true,
-            source: 'manual',
-            rating: Math.round(ratingNum * 10) / 10,
-            count: countNum,
-            profileUrl,
-            reviewUrl,
-          }),
-          {
-            status: 200,
-            headers: {
-              'Content-Type': 'application/json; charset=utf-8',
-              'Cache-Control': 'no-store, no-cache, must-revalidate',
-              Pragma: 'no-cache',
-            },
-          },
-        );
-      }
-    }
-  } catch {
-    // Table may not exist yet; fall through cleanly to Places API or unconfigured fallback
+  const manual = await readManualGoogleRating(env?.DB);
+  if (manual.rating !== null) {
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        configured: true,
+        source: 'manual',
+        rating: manual.rating,
+        count: manual.count,
+        profileUrl,
+        reviewUrl,
+      }),
+      {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store, no-cache, must-revalidate',
+          Pragma: 'no-cache',
+        },
+      },
+    );
   }
 
   if (!apiKey || !placeId) {

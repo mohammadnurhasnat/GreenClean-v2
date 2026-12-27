@@ -1,15 +1,22 @@
 ---
+import { env } from 'cloudflare:workers';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ServiceCatalog from '../components/ServiceCatalog.astro';
 import LiveOrderTracker from '../components/LiveOrderTracker.astro';
 import { SITE } from '../config/site';
 import { buildExtraSchema, getPageByPath } from '../data/pages';
+import { readManualGoogleRating, renderHeroBadgeHtml } from '../lib/google-rating';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+Astro.response.headers.set('Pragma', 'no-cache');
 
 const page = getPageByPath('/');
 if (!page) {
   throw new Error('Home page (/) missing from src/data/pages.json');
 }
 const extraSchema = buildExtraSchema(page, SITE.siteUrl);
+const manualRating = await readManualGoogleRating(env?.DB);
 
 // Replace the legacy services section with the new 7-category ServiceCatalog and place LiveOrderTracker right below it
 const svcMarker = '<section><div class="wrap"><h2>Our Services</h2>';
@@ -17,7 +24,7 @@ const stepsMarker = '<section class="mist"><div class="wrap"><h2>How a booking g
 const svcIdx = page.main.indexOf(svcMarker);
 const stepsIdx = page.main.indexOf(stepsMarker);
 const heroHtml = `<h1 class="bt-head bt-pattern"><span class="bt-fixed">PREMIUM</span><span class="bt-accent">HOME AND OFFICE</span><span class="bt-fixed">CLEANING IN DHAKA</span></h1>`;
-const heroBadgeHtml = `<a class="gbp-badge" data-gbp-badge data-lang="en" href="${SITE.googleProfileUrl}" target="_blank" rel="noopener noreferrer"><svg class="gbp-g" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.45a5.52 5.52 0 0 1-2.4 3.62v3.01h3.88c2.27-2.09 3.57-5.17 3.57-8.84Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.88-3.01c-1.08.72-2.45 1.15-4.05 1.15-3.12 0-5.77-2.11-6.72-4.95H1.27v3.1A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.38-2.29v-3.1H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.39l4.01-3.1Z"/><path fill="#EA4335" d="M12 4.76c1.76 0 3.34.6 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.61l4.01 3.1c.95-2.84 3.6-4.95 6.72-4.95Z"/></svg><span class="gbp-meta"><span class="gbp-top"><strong class="gbp-score" data-gbp-score>Google</strong><span class="gbp-stars" data-gbp-stars aria-hidden="true" hidden>★★★★★</span></span><span class="gbp-sub" data-gbp-sub>See our Google Reviews →</span></span></a>`;
+const heroBadgeHtml = renderHeroBadgeHtml('en', SITE.googleProfileUrl, manualRating.rating, manualRating.count);
 const beforeServices = (svcIdx >= 0 ? page.main.slice(0, svcIdx) : page.main)
   .replace(/<h1 class="bt-head">[\s\S]*?<\/h1>/i, heroHtml)
   .replace(/(Talk to Expert<\/a><\/p>)/, `$1${heroBadgeHtml}`);

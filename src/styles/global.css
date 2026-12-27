@@ -1949,12 +1949,15 @@ html.gc-sel-open { overflow: hidden; }
 }
 
 /* ===== Hero Live Google Rating Badge ===== */
+p:has(+ .gbp-badge) {
+  margin-bottom: 0.55rem;
+}
 .gbp-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.72rem;
-  margin-top: 1rem;
-  padding: 0.55rem 0.95rem;
+  gap: 0.6rem;
+  margin-top: 0;
+  padding: 0.44rem 0.8rem;
   border-radius: 5px;
   border: 1px solid #d5e4e2;
   background: #ffffff;
@@ -1968,31 +1971,41 @@ html.gc-sel-open { overflow: hidden; }
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(0, 85, 90, 0.1);
 }
-.gbp-g { flex-shrink: 0; }
-.gbp-meta { display: grid; line-height: 1.2; }
+.gbp-g { flex-shrink: 0; width: 22px; height: 22px; }
+.gbp-meta { display: grid; line-height: 1.18; }
 .gbp-top {
   display: inline-flex;
   align-items: center;
-  gap: 0.42rem;
+  gap: 0.36rem;
 }
 .gbp-score {
-  font-size: 1.08rem;
+  font-size: 0.98rem;
   font-weight: 800;
   color: #1a2326;
 }
 .gbp-stars {
-  font-size: 1rem;
-  letter-spacing: 0.06em;
+  font-size: 0.9rem;
+  letter-spacing: 0.05em;
   background: linear-gradient(90deg, #fbbc04 var(--gbp-fill, 95%), #d6dde0 var(--gbp-fill, 95%));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .gbp-sub {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 600;
   color: #5b696d;
-  margin-top: 0.1rem;
+  margin-top: 0.08rem;
+}
+@media (width <= 640px) {
+  .gbp-badge {
+    gap: 0.5rem;
+    padding: 0.36rem 0.68rem;
+  }
+  .gbp-g { width: 19px; height: 19px; }
+  .gbp-score { font-size: 0.92rem; }
+  .gbp-stars { font-size: 0.84rem; }
+  .gbp-sub { font-size: 0.7rem; }
 }
 
 /* ===== View Transitions & Reduced Motion ===== */

@@ -20,6 +20,46 @@ export const GET: APIRoute = async () => {
   const profileUrl = (cfEnv.GOOGLE_PROFILE_URL || DEFAULT_PROFILE_URL).trim();
   const reviewUrl = (cfEnv.GOOGLE_REVIEW_URL || DEFAULT_REVIEW_URL).trim();
 
+  // 1) Check admin-saved manual Google Rating in D1 first (100% free, instant update)
+  try {
+    const db = env.DB;
+    if (db) {
+      const res = await db
+        .prepare(`SELECT key, value FROM site_settings WHERE key IN ('google_rating', 'google_review_count')`)
+        .all<{ key: string; value: string }>();
+      const map = new Map((res.results || []).map((r) => [r.key, r.value]));
+      const ratingStr = map.get('google_rating');
+      const countStr = map.get('google_review_count');
+      const ratingNum = ratingStr !== undefined ? Number(ratingStr) : NaN;
+      if (Number.isFinite(ratingNum) && ratingNum >= 1 && ratingNum <= 5) {
+        const countNum =
+          countStr !== undefined && countStr !== '' && Number.isFinite(Number(countStr))
+            ? Math.max(0, Math.round(Number(countStr)))
+            : null;
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            configured: true,
+            source: 'manual',
+            rating: Math.round(ratingNum * 10) / 10,
+            count: countNum,
+            profileUrl,
+            reviewUrl,
+          }),
+          {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/json; charset=utf-8',
+              'Cache-Control': 'public, max-age=60, s-maxage=60',
+            },
+          },
+        );
+      }
+    }
+  } catch {
+    // Table may not exist yet; fall through cleanly to Places API or unconfigured fallback
+  }
+
   if (!apiKey || !placeId) {
     return new Response(
       JSON.stringify({
@@ -34,7 +74,7 @@ export const GET: APIRoute = async () => {
         status: 200,
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'public, max-age=300, s-maxage=300',
+          'Cache-Control': 'public, max-age=60, s-maxage=60',
         },
       },
     );

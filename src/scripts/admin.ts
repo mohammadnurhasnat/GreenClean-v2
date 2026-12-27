@@ -157,6 +157,8 @@ const state = {
   overview: null as OverviewData | null,
   analytics: null as AnalyticsData | null,
   analyticsLoading: false,
+  gbpRating: null as number | null,
+  gbpCount: null as number | null,
 };
 
 const loadingEl = document.querySelector<HTMLElement>('#admin-loading');
@@ -506,6 +508,30 @@ function renderOverview(): string {
           ? `<p class="muted" style="margin:0">No running orders right now.</p>`
           : `<div class="order-list">${runningOrders.map((b, i) => renderBookingItem(b, i + 1, true)).join('')}</div>`
       }
+    </div>
+
+    <div class="crm-panel" id="gbp-settings-panel">
+      <h2>
+        Google Rating (Homepage Badge)
+        <small>Manual · Free, instant update</small>
+      </h2>
+      <form class="gbp-admin-form" id="gbp-rating-form">
+        <label>
+          Rating (1.0 – 5.0)
+          <input type="number" name="rating" id="gbp-in-rating" min="1" max="5" step="0.1" placeholder="e.g. 4.9" value="${state.gbpRating ?? ''}" required />
+        </label>
+        <label>
+          Review Count
+          <input type="number" name="count" id="gbp-in-count" min="0" step="1" placeholder="e.g. 52" value="${state.gbpCount ?? ''}" />
+        </label>
+        <div class="gbp-admin-actions">
+          <button type="submit" class="chip-link save" id="gbp-save-btn">Save Rating</button>
+          <button type="button" class="chip-link del" data-gbp-clear>Clear</button>
+        </div>
+      </form>
+      <p class="muted gbp-admin-hint" id="gbp-admin-status">
+        ${state.gbpRating ? `Live on homepage: <strong>★ ${state.gbpRating.toFixed(1)}</strong>${state.gbpCount !== null ? ` · <strong>${state.gbpCount}</strong> reviews` : ''}` : 'Not set yet. Enter your real Google rating & review count above.'}
+      </p>
     </div>
   `.replace(
     '{PERIOD_PILLS}',
@@ -976,6 +1002,20 @@ async function loadAnalytics(force = false) {
   }
 }
 
+async function loadGbpRating() {
+  try {
+    const res = await fetch('/api/admin/google-rating', { credentials: 'same-origin' });
+    if (!res.ok) return;
+    const data = (await res.json()) as { ok?: boolean; rating?: number | null; count?: number | null };
+    if (!data.ok) return;
+    state.gbpRating = typeof data.rating === 'number' ? data.rating : null;
+    state.gbpCount = typeof data.count === 'number' ? data.count : null;
+    if (state.view === 'overview') render();
+  } catch {
+    // Non-blocking: overview still renders without the rating badge value.
+  }
+}
+
 async function loadOverview(alsoAnalytics = false) {
   try {
     const res = await fetch('/api/admin/overview', { credentials: 'same-origin' });
@@ -995,6 +1035,7 @@ async function loadOverview(alsoAnalytics = false) {
     state.overview = data;
     setLoggedIn(true);
     render();
+    void loadGbpRating();
     if (alsoAnalytics || state.view === 'analytics' || state.view === 'journeys') {
       await loadAnalytics(true);
     }
@@ -1135,6 +1176,30 @@ viewRoot?.addEventListener('click', async (e) => {
     return;
   }
 
+  if (btn.hasAttribute('data-gbp-clear')) {
+    if (!confirm('Clear the manual Google Rating from the homepage?')) return;
+    try {
+      const res = await fetch('/api/admin/google-rating', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ clear: true }),
+      });
+      const data = (await res.json()) as { ok?: boolean; message?: string };
+      if (!res.ok || !data.ok) {
+        toast(data.message || 'Could not clear Google Rating.', true);
+        return;
+      }
+      state.gbpRating = null;
+      state.gbpCount = null;
+      render();
+      toast('Google Rating cleared.');
+    } catch {
+      toast('Could not clear Google Rating.', true);
+    }
+    return;
+  }
+
   const item = btn.closest<HTMLElement>('details.order-item[data-id]');
   if (!item) return;
   const kind = item.dataset.kind === 'inquiry' ? 'inquiries' : 'bookings';
@@ -1260,6 +1325,55 @@ viewRoot?.addEventListener('click', async (e) => {
     } else {
       toast('Could not delete record.', true);
     }
+  }
+});
+
+viewRoot?.addEventListener('submit', async (e) => {
+  const form = e.target as HTMLFormElement;
+  if (!form || form.id !== 'gbp-rating-form') return;
+  e.preventDefault();
+  const ratingEl = form.querySelector<HTMLInputElement>('#gbp-in-rating');
+  const countEl = form.querySelector<HTMLInputElement>('#gbp-in-count');
+  const saveBtn = form.querySelector<HTMLButtonElement>('#gbp-save-btn');
+  const rating = Number(ratingEl?.value);
+  const countRaw = countEl?.value.trim() ?? '';
+  const count = countRaw === '' ? null : Math.max(0, Math.round(Number(countRaw)));
+
+  if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+    toast('Rating must be between 1.0 and 5.0.', true);
+    return;
+  }
+  if (count !== null && !Number.isFinite(count)) {
+    toast('Please enter a valid review count.', true);
+    return;
+  }
+
+  if (saveBtn) saveBtn.disabled = true;
+  try {
+    const res = await fetch('/api/admin/google-rating', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ rating, count }),
+    });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      rating?: number | null;
+      count?: number | null;
+      message?: string;
+    };
+    if (!res.ok || !data.ok) {
+      toast(data.message || 'Could not save Google Rating.', true);
+      return;
+    }
+    state.gbpRating = typeof data.rating === 'number' ? data.rating : null;
+    state.gbpCount = typeof data.count === 'number' ? data.count : null;
+    render();
+    toast('Google Rating updated on homepage!');
+  } catch {
+    toast('Could not save Google Rating.', true);
+  } finally {
+    if (saveBtn) saveBtn.disabled = false;
   }
 });
 

@@ -9,6 +9,24 @@
 }
 
 @font-face {
+  font-family: "Li Kaium Simanto";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/li-kaium-simanto.woff2") format("woff2");
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1;
+}
+
+@font-face {
+  font-family: "Li Kaium Simanto";
+  font-style: italic;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/li-kaium-simanto-italic.woff2") format("woff2");
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1;
+}
+
+@font-face {
   font-family: "Hind Siliguri";
   font-style: normal;
   font-display: swap;
@@ -85,8 +103,8 @@
   --band-bg: #d9f0ec;
   --line: #b9dad7;
   --muted: #2c4b4e;
-  --display: "Figtree Variable", "Hind Siliguri", sans-serif;
-  --body: "Figtree Variable", "Hind Siliguri", system-ui, sans-serif;
+  --display: "Figtree Variable", "Li Kaium Simanto", "Hind Siliguri", sans-serif;
+  --body: "Figtree Variable", "Li Kaium Simanto", "Hind Siliguri", system-ui, sans-serif;
   --terrazzo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='%2300555A' opacity='.18'%3E%3Cpath d='M12 18l9-4 4 8-8 5zM96 9l6 3-3 7-7-3zM131 62l11-2 1 9-9 3zM54 74l5 8-9 3zM18 118l8-6 5 9-7 6zM112 128l9 4-6 8z'/%3E%3C/g%3E%3Cg fill='%2300555A' opacity='.28'%3E%3Cpath d='M70 26l7 2-4 6zM34 57l4 6-7 2zM148 112l6 5-7 4zM82 141l8 1-3 7z'/%3E%3C/g%3E%3Cg fill='%2300555A' opacity='.14'%3E%3Cpath d='M120 27l5 9-8 2zM88 92l10-3 2 8-9 4zM5 82l7 3-6 6zM52 147l6-7 6 8z'/%3E%3C/g%3E%3C/svg%3E");
 }
 
@@ -450,7 +468,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
   nav.main .nav-list li { display: block; width: 100%; }
   nav.main .nav-list li.navbook { display: block; }
   nav.main .nav-list a {
-    font-family: "Barlow Condensed", "Hind Siliguri", sans-serif;
+    font-family: "Barlow Condensed", "Li Kaium Simanto", "Hind Siliguri", sans-serif;
     font-size: clamp(36px, 8.8vw, 52px);
     font-weight: 400;
     line-height: 1.08;
@@ -461,7 +479,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
     display: inline-block;
   }
   :lang(bn) nav.main .nav-list a {
-    font-family: "Hind Siliguri", sans-serif;
+    font-family: "Li Kaium Simanto", "Hind Siliguri", sans-serif;
     font-size: clamp(28px, 7.6vw, 38px);
     font-weight: 600;
     line-height: 1.24;
@@ -499,7 +517,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
     align-items: start;
   }
   .mf-title {
-    font-family: "Barlow Condensed", "Hind Siliguri", sans-serif;
+    font-family: "Barlow Condensed", "Li Kaium Simanto", "Hind Siliguri", sans-serif;
     font-size: 13px;
     font-weight: 500;
     letter-spacing: 0.06em;
@@ -517,7 +535,7 @@ header.top .desktop-book-btn { min-height: 2.2rem; padding: 0.3rem 0.95rem; font
   }
   .mf-links a,
   .mf-contact {
-    font-family: "Barlow Condensed", "Hind Siliguri", sans-serif;
+    font-family: "Barlow Condensed", "Li Kaium Simanto", "Hind Siliguri", sans-serif;
     font-size: clamp(18px, 4.8vw, 22px);
     font-weight: 400;
     line-height: 1.25;

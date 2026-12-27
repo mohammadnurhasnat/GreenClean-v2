@@ -1378,7 +1378,7 @@ document.querySelectorAll<HTMLAnchorElement>('[data-gbp-badge]').forEach((badge)
   const subEl = badge.querySelector<HTMLElement>('[data-gbp-sub]');
   const toBnDigits = (s: string) => s.replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
 
-  fetch('/api/google-rating')
+  fetch('/api/google-rating', { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : null))
     .then((data: { configured?: boolean; rating?: number | null; count?: number | null; profileUrl?: string } | null) => {
       if (!data) return;

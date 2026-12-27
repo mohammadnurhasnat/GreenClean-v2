@@ -312,6 +312,9 @@
   box-shadow: 0 4px 14px #00555a08;
   min-width: 0;
 }
+.crm-panel + .crm-panel {
+  margin-top: 1rem;
+}
 .crm-panel h2 {
   font-size: 1.02rem;
   color: var(--deep);

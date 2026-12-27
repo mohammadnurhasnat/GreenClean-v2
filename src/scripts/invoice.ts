@@ -73,7 +73,7 @@ function drawWordmark(
   y: number,
   size: number,
   align: CanvasTextAlign = 'left',
-  greenColor = '#00d69f',
+  greenColor = '#00555a',
   orangeColor = '#ef533d',
 ): number {
   ctx.save();
@@ -391,11 +391,11 @@ export async function downloadInvoicePdf(data: InvoiceData): Promise<void> {
 
   ctx.textAlign = 'left';
   ctx.font = '26px Georgia, serif';
-  ctx.fillStyle = '#00d69f';
+  ctx.fillStyle = '#00555a';
   ctx.fillText(tyPrefix, startX, y);
   drawWordmark(ctx, startX + pw, y, 26, 'left');
   ctx.font = '26px Georgia, serif';
-  ctx.fillStyle = '#00d69f';
+  ctx.fillStyle = '#00555a';
   ctx.fillText(tySuffix, startX + pw + ww, y);
   ctx.restore();
 

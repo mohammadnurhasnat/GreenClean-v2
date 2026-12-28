@@ -1,0 +1,9 @@
+# Permanent 301 redirects for legacy URLs indexed by Google from previous site version
+/login /track 301
+/bn/login /bn/track 301
+/build /#package-pricing 301
+/bn/build /bn#package-pricing 301
+/refer /offers 301
+/bn/refer /bn/offers 301
+/reviews / 301
+/bn/reviews /bn 301

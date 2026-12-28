@@ -1,0 +1,59 @@
+---
+import { SERVICE_LIST } from '../config/services';
+
+interface Props {
+  lang: 'en' | 'bn';
+}
+
+const { lang } = Astro.props;
+const isBn = lang === 'bn';
+const prefix = isBn ? '/bn' : '';
+const bnNum = (n: number | string) =>
+  isBn ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]) : String(n);
+
+const galleryItems = SERVICE_LIST.filter((s) => Boolean(s.image));
+---
+
+<section class="mist ba-section" id="before-after">
+  <div class="wrap">
+    <div class="ba-head">
+      <h2>{isBn ? 'আগে ও পরের কাজের গ্যালারি' : 'Before & After Cleaning Gallery'}</h2>
+      <p class="muted ba-sub">
+        {isBn
+          ? `${bnNum(galleryItems.length)}টি সার্ভিসের আগে ও পরের পার্থক্য দেখুন। এগুলো উদাহরণস্বরূপ প্রদর্শিত ভিজ্যুয়াল।`
+          : `Explore ${galleryItems.length} service-wise before-and-after examples. These are illustrative visuals showing the cleaning difference.`}
+      </p>
+    </div>
+
+    <div class="ba-grid">
+      {galleryItems.map((item) => {
+        const bookHref = `${prefix}/book?service=${encodeURIComponent(item.slug)}`;
+        const titleHref = item.detailPath ? `${prefix}${item.detailPath}` : bookHref;
+        return (
+          <article class="ba-card">
+            <a href={titleHref} class="ba-media" aria-label={isBn ? `${item.nameBn} আগে ও পরে` : `${item.nameEn} before and after`}>
+              <img
+                src={item.image}
+                alt={isBn ? `${item.nameBn} — আগে ও পরের ছবি` : `${item.nameEn} before and after cleaning example`}
+                width="960"
+                height="540"
+                loading="lazy"
+                decoding="async"
+              />
+              <span class="ba-pill ba-before">{isBn ? 'আগে' : 'BEFORE'}</span>
+              <span class="ba-pill ba-after">{isBn ? 'পরে' : 'AFTER'}</span>
+            </a>
+            <div class="ba-meta">
+              <h3>
+                {bnNum(item.num)}. {isBn ? item.nameBn : item.nameEn}
+              </h3>
+              <a class="ba-link" href={titleHref}>
+                {isBn ? 'বিস্তারিত দেখুন →' : 'View service details →'}
+              </a>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </div>
+</section>

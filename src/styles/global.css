@@ -2271,6 +2271,208 @@ p:has(+ .gbp-badge) {
   box-shadow: 1px 1px 0 #142220;
 }
 
+/* ===== Numbered Professional Services Grid & Before/After Gallery ===== */
+.svc-pro-grid {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 1.1rem;
+}
+.svc-pro-card {
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+}
+.svc-pro-card:hover {
+  border-color: var(--deep);
+  box-shadow: 0 10px 24px #00555a14;
+  transform: translateY(-2px);
+}
+.svc-pro-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  background: var(--mist);
+  overflow: hidden;
+}
+.svc-pro-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.svc-pro-placeholder {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #e5f5f2 0%, #f4fbf9 100%);
+  color: var(--deep);
+  font: 800 2.5rem/1 var(--display);
+  opacity: 0.65;
+}
+.svc-pro-num {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.55rem;
+  background: #142220e6;
+  color: #fff;
+  font: 800 0.72rem/1 var(--body);
+  padding: 0.28rem 0.5rem;
+  border-radius: 5px;
+  letter-spacing: 0.04em;
+}
+.svc-pro-body {
+  padding: 0.9rem 0.95rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  flex: 1;
+}
+.svc-pro-body h3 {
+  margin: 0;
+  font-size: 1.04rem;
+  line-height: 1.28;
+}
+.svc-pro-body h3 a {
+  color: var(--deep);
+  text-decoration: none;
+}
+.svc-pro-body h3 a:hover {
+  color: var(--orange);
+}
+.svc-pro-body p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.svc-pro-more {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--orange);
+  text-decoration: none;
+  margin-top: 0.1rem;
+}
+.svc-pro-more:hover {
+  text-decoration: underline;
+}
+.svc-pro-ft {
+  margin-top: auto;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.svc-pro-price {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #d6402b;
+  white-space: nowrap;
+}
+.svc-pro-ft .btn {
+  min-height: 2.1rem;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.82rem;
+}
+
+/* Before & After Cleaning Gallery */
+.ba-head {
+  margin-bottom: 1.15rem;
+}
+.ba-head h2 {
+  margin-bottom: 0.35rem;
+}
+.ba-sub {
+  margin: 0;
+  max-width: 44rem;
+  font-size: 0.94rem;
+}
+.ba-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 1.1rem;
+}
+.ba-card {
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.ba-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #eef5f4;
+}
+.ba-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ba-pill {
+  position: absolute;
+  top: 0.55rem;
+  padding: 0.22rem 0.52rem;
+  border-radius: 5px;
+  font: 800 0.68rem/1 var(--body);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.ba-before {
+  left: 0.55rem;
+  background: #142220e6;
+  color: #fff;
+}
+.ba-after {
+  right: 0.55rem;
+  background: #00d69f;
+  color: #142220;
+}
+.ba-meta {
+  padding: 0.78rem 0.95rem 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.ba-meta h3 {
+  margin: 0;
+  font-size: 0.96rem;
+  color: var(--deep);
+}
+.ba-link {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--orange);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ba-link:hover {
+  text-decoration: underline;
+}
+@media (max-width: 600px) {
+  .svc-pro-grid,
+  .ba-grid {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+}
+
 /* ===== View Transitions & Reduced Motion ===== */
 @view-transition { navigation: auto; }
 ::view-transition-old(root) { animation: 0.16s ease-out both vt-out; }

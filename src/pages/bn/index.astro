@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PackagePricingWidget from '../../components/PackagePricingWidget.astro';
 import ServiceCatalog from '../../components/ServiceCatalog.astro';
+import BeforeAfterGallery from '../../components/BeforeAfterGallery.astro';
 import LiveOrderTracker from '../../components/LiveOrderTracker.astro';
 import { SITE } from '../../config/site';
 import { buildExtraSchema, getPageByPath } from '../../data/pages';
@@ -47,6 +48,7 @@ const afterTracker = stepsIdx >= 0 ? page.main.slice(stepsIdx) : '';
   <Fragment set:html={beforeServices} />
   <PackagePricingWidget lang="bn" />
   <ServiceCatalog lang="bn" />
+  <BeforeAfterGallery lang="bn" />
   <section class="track-home-section" id="track-order">
     <div class="wrap">
       <LiveOrderTracker lang="bn" fullPageLink={true} />

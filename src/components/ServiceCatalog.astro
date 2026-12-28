@@ -1,5 +1,5 @@
 ---
-import { SERVICE_CATEGORIES, TOTAL_SERVICE_COUNT } from '../config/services';
+import { SERVICE_LIST, TOTAL_SERVICE_COUNT } from '../config/services';
 import { formatBdt } from '../config/pricing';
 
 interface Props {
@@ -10,15 +10,17 @@ interface Props {
 const { lang, heading } = Astro.props;
 const isBn = lang === 'bn';
 const prefix = isBn ? '/bn' : '';
-const bnNum = (n: number) =>
+const bnNum = (n: number | string) =>
   isBn ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]) : String(n);
-const defaultHeading = isBn ? 'আমাদের সার্ভিসসমূহ' : 'Our Services';
+const defaultHeading = isBn
+  ? `আমাদের ${bnNum(TOTAL_SERVICE_COUNT)}টি প্রফেশনাল সার্ভিস`
+  : `Our ${TOTAL_SERVICE_COUNT} Professional Services`;
 const callLabel = isBn ? 'দামের জন্য কল' : 'Call for price';
 const bookLabel = isBn ? 'বুক করুন' : 'Book now';
-const allLabel = isBn ? `সব সার্ভিস (${bnNum(TOTAL_SERVICE_COUNT)})` : `All (${TOTAL_SERVICE_COUNT})`;
+const detailsLabel = isBn ? 'বিস্তারিত দেখুন →' : 'View service details →';
 const searchPlaceholder = isBn
-  ? 'সার্ভিস খুঁজুন... (যেমন: সোফা, কিচেন, এসি, ট্যাংক)'
-  : 'Search services... (e.g. sofa, kitchen, AC, tank)';
+  ? 'সার্ভিস খুঁজুন... (যেমন: সোফা, কিচেন, ফ্রিজ, ট্যাংক)'
+  : 'Search services... (e.g. sofa, kitchen, fridge, tank)';
 ---
 
 <section class="catalog-section" id="services" data-service-catalog data-lang={lang} data-total={TOTAL_SERVICE_COUNT}>
@@ -27,8 +29,8 @@ const searchPlaceholder = isBn
       <h2>{heading || defaultHeading}</h2>
       <p class="muted catalog-sub">
         {isBn
-          ? `${bnNum(SERVICE_CATEGORIES.length)}টি ক্যাটাগরিতে মোট ${bnNum(TOTAL_SERVICE_COUNT)}টি সার্ভিস — নাম লিখে খুঁজুন বা ক্যাটাগরি বেছে নিন।`
-          : `${TOTAL_SERVICE_COUNT} services across ${SERVICE_CATEGORIES.length} categories — search instantly or filter by category.`}
+          ? 'প্রতিটি সার্ভিসের বিস্তারিত ও আগে-পরের পার্থক্য দেখে সহজেই বুক করুন।'
+          : 'Explore each service for details, transparent pricing, and quick online booking.'}
       </p>
     </div>
 
@@ -57,67 +59,59 @@ const searchPlaceholder = isBn
       <p class="svc-search-status" data-svc-status role="status" aria-live="polite" hidden></p>
     </div>
 
-    <div class="cat-tabs" role="tablist" aria-label={isBn ? 'সার্ভিস ক্যাটাগরি' : 'Service categories'}>
-      <button type="button" class="cat-tab" data-cat-filter="all" role="tab" aria-selected="true">
-        {allLabel}
-      </button>
-      {SERVICE_CATEGORIES.map((cat) => (
-        <button
-          type="button"
-          class="cat-tab"
-          data-cat-filter={cat.id}
-          role="tab"
-          aria-selected="false"
-        >
-          {isBn ? cat.shortBn : cat.shortEn} <span>{bnNum(cat.items.length)}</span>
-        </button>
-      ))}
-    </div>
-
-    {SERVICE_CATEGORIES.map((cat) => (
-      <div class="cat-group" data-cat-group={cat.id} data-cat-total={cat.items.length}>
-        <h3 class="svcg">
-          <span>{isBn ? cat.titleBn : cat.titleEn}</span>
-          <small class="svcg-count" data-cat-count>{bnNum(cat.items.length)}</small>
-        </h3>
-        <ul class="list svc">
-          {cat.items.map((item) => {
-            const bookHref = `${prefix}/book?service=${encodeURIComponent(item.slug)}`;
-            const titleHref = item.detailPath ? `${prefix}${item.detailPath}` : bookHref;
-            const priceText = item.priceFrom
-              ? `${formatBdt(item.priceFrom, lang)}+`
-              : callLabel;
-            const searchIndex = [
-              item.nameEn,
-              item.nameBn,
-              item.descEn,
-              item.descBn,
-              item.slug.replace(/-/g, ' '),
-              cat.titleEn,
-              cat.titleBn,
-              cat.shortEn,
-              cat.shortBn,
-            ]
-              .join(' ')
-              .toLowerCase();
-            return (
-              <li data-svc-card data-search={searchIndex}>
-                <h3>
-                  <a href={titleHref}>{isBn ? item.nameBn : item.nameEn}</a>
-                </h3>
-                <p>{isBn ? item.descBn : item.descEn}</p>
-                <div class="ft">
-                  <span>{priceText}</span>
-                  <a class="btn" href={bookHref}>
-                    {bookLabel}
-                  </a>
+    <ul class="svc-pro-grid">
+      {SERVICE_LIST.map((item) => {
+        const bookHref = `${prefix}/book?service=${encodeURIComponent(item.slug)}`;
+        const titleHref = item.detailPath ? `${prefix}${item.detailPath}` : bookHref;
+        const priceText = item.priceFrom
+          ? `${formatBdt(item.priceFrom, lang)}+`
+          : callLabel;
+        const searchIndex = [
+          item.num,
+          item.nameEn,
+          item.nameBn,
+          item.descEn,
+          item.descBn,
+          item.slug.replace(/-/g, ' '),
+        ]
+          .join(' ')
+          .toLowerCase();
+        return (
+          <li class="svc-pro-card" data-svc-card data-search={searchIndex}>
+            <a href={titleHref} class="svc-pro-media" aria-label={isBn ? item.nameBn : item.nameEn}>
+              {item.image ? (
+                <img
+                  src={item.image}
+                  alt={isBn ? `${item.nameBn} — আগে ও পরের উদাহরণ` : `${item.nameEn} service in Dhaka`}
+                  width="960"
+                  height="540"
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <div class="svc-pro-placeholder" aria-hidden="true">
+                  <span>{bnNum(item.num)}</span>
                 </div>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    ))}
+              )}
+              <span class="svc-pro-num">{bnNum(item.num)}</span>
+            </a>
+            <div class="svc-pro-body">
+              <h3>
+                <a href={titleHref}>
+                  {bnNum(item.num)}. {isBn ? item.nameBn : item.nameEn}
+                </a>
+              </h3>
+              <p>{isBn ? item.descBn : item.descEn}</p>
+              <a class="svc-pro-more" href={titleHref}>{detailsLabel}</a>
+              <div class="svc-pro-ft">
+                <span class="svc-pro-price">{priceText}</span>
+                <a class="btn" href={bookHref}>{bookLabel}</a>
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
 
     <div class="svc-empty" data-svc-empty hidden>
       <p>

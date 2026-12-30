@@ -35,7 +35,6 @@ const updateBookingSchema = z.object({
   frequency: z.enum(['once', 'weekly', 'monthly']).optional(),
   flat_size: z.union([z.enum(['', '1', '2', '3', '4', '5']), z.null()]).optional(),
   package_name: z.union([z.enum(['', 'essential', 'complete', 'deep']), z.null()]).optional(),
-  promo_code: z.union([z.string().trim().max(40), z.null()]).optional(),
   estimated_total: z.union([z.number(), z.string(), z.null()]).optional(),
   note: z.union([z.string().max(500), z.null()]).optional(),
   admin_note: z.union([z.string().max(1000), z.null()]).optional(),
@@ -89,7 +88,6 @@ export const PATCH: APIRoute = async ({ params, request }) => {
     if (d.frequency !== undefined) addField('frequency', d.frequency);
     if (d.flat_size !== undefined) addField('flat_size', d.flat_size || null);
     if (d.package_name !== undefined) addField('package_name', d.package_name || null);
-    if (d.promo_code !== undefined) addField('promo_code', d.promo_code?.trim().toUpperCase() || null);
     if (d.estimated_total !== undefined) {
       if (d.estimated_total === null || d.estimated_total === '') {
         addField('estimated_total', null);

@@ -64,7 +64,7 @@ async function run() {
   assert(aRes.status === 202 && aData.ok, `POST /api/analytics failed: ${aRes.status} ${JSON.stringify(aData)}`);
   console.log('✓ POST /api/analytics ingested visitor journey (202)');
 
-  // 3. Check POST /api/bookings with 2 bed complete (৳4,500) + GC10 (cap ৳350 => ৳4,150)
+  // 3. Check POST /api/bookings with 2 bed complete (৳4,500)
   const bRes = await fetch(`${BASE}/api/bookings`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -80,7 +80,6 @@ async function run() {
       frequency: 'once',
       size: '2',
       package: 'complete',
-      promo: 'GC10',
       'cf-turnstile-response': 'XXXX.DUMMY.TOKEN.XXXX',
     }),
   });
@@ -88,8 +87,7 @@ async function run() {
   assert(bRes.status === 201 && bData.ok, `POST /api/bookings failed: ${JSON.stringify(bData)}`);
   assert(/^\d{4,}$/.test(bData.referenceCode) && Number(bData.referenceCode) >= 1000, `Expected numeric Order ID >= 1000, got ${bData.referenceCode}`);
   assert(bData.quote.baseAmount === 4500, `Expected base 4500, got ${bData.quote.baseAmount}`);
-  assert(bData.quote.promoDiscount === 350, `Expected promo cap 350, got ${bData.quote.promoDiscount}`);
-  assert(bData.quote.estimatedTotal === 4150, `Expected total 4150, got ${bData.quote.estimatedTotal}`);
+  assert(bData.quote.estimatedTotal === 4500, `Expected total 4500, got ${bData.quote.estimatedTotal}`);
   assert(bData.whatsappUrl?.includes('wa.me/8801577464706'), 'Missing WhatsApp URL');
   console.log(`✓ POST /api/bookings passed (ref=${bData.referenceCode}, total=৳${bData.quote.estimatedTotal})`);
 

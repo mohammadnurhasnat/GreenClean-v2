@@ -6,3 +6,7 @@ TURNSTILE_MODE=test
 TURNSTILE_HOSTNAMES=localhost,127.0.0.1
 # Admin dashboard password (set in production via `wrangler secret put ADMIN_PASSWORD`)
 ADMIN_PASSWORD=change-me-local-only
+# Telegram booking & inquiry alerts (set in production via `wrangler secret put` or Cloudflare Dashboard)
+# TELEGRAM_BOT_TOKEN=123456789:your-bot-token-here
+# TELEGRAM_CHAT_ID=123456789
+

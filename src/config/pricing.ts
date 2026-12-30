@@ -74,17 +74,6 @@ export const SERVICE_BASE_PRICES: Record<string, number> = {
   'glass-cleaning': 120,
 };
 
-export const PROMO_CODES = {
-  GC10: {
-    code: 'GC10',
-    percent: 10,
-    minOrderBdt: 1599,
-    maxDiscountBdt: 350,
-    labelEn: '10% off first booking (orders ৳1,599+, up to ৳350)',
-    labelBn: 'প্রথম বুকিংয়ে ১০% ছাড় (৳১,৫৯৯+ অর্ডারে, সর্বোচ্চ ৳৩৫০)',
-  },
-} as const;
-
 export const FREQUENCY_DISCOUNT: Record<FrequencyId, number> = {
   once: 0,
   weekly: 10,
@@ -96,13 +85,9 @@ export function calculateBookingQuote(input: {
   size?: string;
   pkg?: string;
   frequency?: string;
-  promo?: string;
 }): {
   baseAmount: number | null;
   frequencyDiscount: number;
-  promoCode: string | null;
-  promoDiscount: number;
-  promoError: string | null;
   finalAmount: number | null;
 } {
   const sizeKey = (input.size || '') as FlatSize;
@@ -129,38 +114,12 @@ export function calculateBookingQuote(input: {
     frequencyDiscount = Math.round((baseAmount * FREQUENCY_DISCOUNT[freqKey]) / 100);
   }
 
-  const afterFreq = baseAmount !== null ? baseAmount - frequencyDiscount : null;
-  const normalizedPromo = (input.promo || '').trim().toUpperCase();
-  let promoCode: string | null = null;
-  let promoDiscount = 0;
-  let promoError: string | null = null;
-
-  if (normalizedPromo) {
-    const rule = PROMO_CODES[normalizedPromo as keyof typeof PROMO_CODES];
-    if (!rule) {
-      promoError = 'INVALID_CODE';
-    } else if (afterFreq !== null && afterFreq < rule.minOrderBdt) {
-      promoError = 'MIN_ORDER_NOT_MET';
-    } else {
-      promoCode = rule.code;
-      if (afterFreq !== null) {
-        promoDiscount = Math.min(
-          Math.round((afterFreq * rule.percent) / 100),
-          rule.maxDiscountBdt,
-        );
-      }
-    }
-  }
-
   const finalAmount =
-    afterFreq !== null ? Math.max(0, afterFreq - promoDiscount) : null;
+    baseAmount !== null ? Math.max(0, baseAmount - frequencyDiscount) : null;
 
   return {
     baseAmount,
     frequencyDiscount,
-    promoCode,
-    promoDiscount,
-    promoError,
     finalAmount,
   };
 }

@@ -15,6 +15,7 @@ import {
   buildBookingWhatsappUrl,
   parseRequestBody,
 } from '../../lib/validation';
+import { formatBookingTelegramMessage, sendTelegramAlert } from '../../lib/telegram';
 
 export const prerender = false;
 
@@ -100,13 +101,12 @@ export const POST: APIRoute = async ({ request }) => {
       );
     }
 
-    // Recompute price & promo discount server-side
+    // Recompute price server-side
     const quote = calculateBookingQuote({
       service: data.service,
       size: data.size,
       pkg: data.package,
       frequency: data.frequency,
-      promo: data.promo,
     });
 
     const extraList = Array.from(
@@ -116,7 +116,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     const referenceCode = await nextBookingOrderId(db);
     const phoneNormalized = normalizeBdPhone(data.phone);
-    const discountAmount = quote.frequencyDiscount + quote.promoDiscount;
+    const discountAmount = quote.frequencyDiscount;
 
     await db
       .prepare(
@@ -141,7 +141,7 @@ export const POST: APIRoute = async ({ request }) => {
         data.frequency,
         data.size || null,
         data.package || null,
-        quote.promoCode,
+        null,
         quote.baseAmount,
         discountAmount,
         quote.finalAmount,
@@ -162,11 +162,29 @@ export const POST: APIRoute = async ({ request }) => {
       frequency: data.frequency,
       flatSize: data.size || undefined,
       packageName: data.package || undefined,
-      promoCode: quote.promoCode,
       estimatedTotal: quote.finalAmount,
       note: data.note || undefined,
       lang: data.lang,
     });
+
+    await sendTelegramAlert(
+      formatBookingTelegramMessage({
+        referenceCode,
+        name: data.name,
+        phone: data.phone,
+        service: combinedService,
+        area: data.area,
+        address: data.address,
+        date: data.date,
+        slot: data.slot,
+        frequency: data.frequency,
+        flatSize: data.size || null,
+        packageName: data.package || null,
+        estimatedTotal: quote.finalAmount,
+        note: data.note || null,
+        lang: data.lang,
+      }),
+    );
 
     console.log(
       JSON.stringify({
@@ -186,9 +204,6 @@ export const POST: APIRoute = async ({ request }) => {
         quote: {
           baseAmount: quote.baseAmount,
           frequencyDiscount: quote.frequencyDiscount,
-          promoCode: quote.promoCode,
-          promoDiscount: quote.promoDiscount,
-          promoError: quote.promoError,
           estimatedTotal: quote.finalAmount,
         },
         whatsappUrl,

@@ -14,6 +14,7 @@ import {
   inquirySchema,
   parseRequestBody,
 } from '../../lib/validation';
+import { formatInquiryTelegramMessage, sendTelegramAlert } from '../../lib/telegram';
 
 export const prerender = false;
 
@@ -113,6 +114,17 @@ export const POST: APIRoute = async ({ request }) => {
       message: data.message || undefined,
       lang: data.lang,
     });
+
+    await sendTelegramAlert(
+      formatInquiryTelegramMessage({
+        referenceCode,
+        kind: data.kind,
+        name: data.name,
+        phone: data.phone,
+        detail: data.detail || null,
+        message: data.message || null,
+      }),
+    );
 
     console.log(
       JSON.stringify({

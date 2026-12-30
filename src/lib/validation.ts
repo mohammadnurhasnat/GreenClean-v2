@@ -27,7 +27,6 @@ export const bookingSchema = z.object({
   frequency: z.enum(['once', 'weekly', 'monthly']).default('once'),
   size: z.enum(['', '1', '2', '3', '4', '5']).optional().default(''),
   package: z.enum(['', 'essential', 'complete', 'deep']).optional().default(''),
-  promo: z.string().trim().max(40).optional().default(''),
   note: z.string().trim().max(500).optional().default(''),
   'cf-turnstile-response': z.string().optional().default(''),
 });
@@ -65,7 +64,6 @@ export function buildBookingWhatsappUrl(
     frequency: string;
     flatSize?: string;
     packageName?: string;
-    promoCode?: string | null;
     estimatedTotal?: number | null;
     note?: string;
     lang: 'en' | 'bn';
@@ -84,7 +82,6 @@ export function buildBookingWhatsappUrl(
           `ঠিকানা: ${payload.address}`,
           `তারিখ ও সময়: ${payload.date} (${payload.slot})`,
           payload.frequency !== 'once' ? `প্ল্যান: ${payload.frequency}` : '',
-          payload.promoCode ? `প্রোমো কোড: ${payload.promoCode}` : '',
           payload.estimatedTotal ? `আনুমানিক মূল্য: ৳${payload.estimatedTotal}` : '',
           payload.note ? `নোট: ${payload.note}` : '',
         ]
@@ -99,7 +96,6 @@ export function buildBookingWhatsappUrl(
           `Address: ${payload.address}`,
           `Date & Time: ${payload.date} (${payload.slot})`,
           payload.frequency !== 'once' ? `Frequency: ${payload.frequency}` : '',
-          payload.promoCode ? `Promo: ${payload.promoCode}` : '',
           payload.estimatedTotal ? `Estimated Total: ৳${payload.estimatedTotal}` : '',
           payload.note ? `Note: ${payload.note}` : '',
         ];

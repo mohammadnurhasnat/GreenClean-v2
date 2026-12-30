@@ -1,6 +1,10 @@
 # Permanent 301 redirects for legacy URLs indexed by Google from previous site version
-/login /track 301
-/bn/login /bn/track 301
+/en / 301
+/en/* /:splat 301
+/login /booking-status 301
+/bn/login /bn/booking-status 301
+/track /booking-status 301
+/bn/track /bn/booking-status 301
 /build /#package-pricing 301
 /bn/build /bn#package-pricing 301
 /refer /offers 301

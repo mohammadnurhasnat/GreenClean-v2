@@ -312,7 +312,6 @@ function renderBookingItem(b: BookingRow, serial: number, isRunning: boolean): s
             <span class="detail-label">Service &amp; Package</span>
             <span class="detail-value"><strong>${esc(b.service)}</strong></span>
             <span class="detail-value cell-muted">${pkgBits}</span>
-            ${b.promo_code ? `<span class="detail-value cell-muted">Promo: ${esc(b.promo_code)} (−${esc(bdt(b.discount_amount))})</span>` : ''}
           </div>
           <div class="detail-block">
             <span class="detail-label">Address</span>
@@ -1243,7 +1242,7 @@ viewRoot?.addEventListener('click', async (e) => {
       services,
       subtotal: row.base_amount ?? total,
       discount: row.discount_amount || 0,
-      discountLabel: row.promo_code || '',
+      discountLabel: '',
       total,
     });
     toast(`Invoice PDF downloaded for ${fmtOrderRef(row.reference_code)}.`);
@@ -1429,7 +1428,6 @@ function openOrderModal(booking: BookingRow | null) {
     setField('om-size', booking.flat_size || '');
     setField('om-package', booking.package_name || '');
     setField('om-total', booking.estimated_total !== null && booking.estimated_total !== undefined ? String(booking.estimated_total) : '');
-    setField('om-promo', booking.promo_code || '');
     setField('om-lang', booking.lang || 'bn');
     setField('om-note', booking.note || '');
     setField('om-admin-note', booking.admin_note || '');
@@ -1477,7 +1475,6 @@ orderModalForm?.addEventListener('submit', async (e) => {
     flat_size: String(fd.get('flat_size') || ''),
     package_name: String(fd.get('package_name') || ''),
     estimated_total: rawTotal === '' ? null : Number(rawTotal),
-    promo_code: String(fd.get('promo_code') || '').trim(),
     lang: String(fd.get('lang') || 'bn'),
     note: String(fd.get('note') || '').trim(),
     admin_note: String(fd.get('admin_note') || '').trim(),

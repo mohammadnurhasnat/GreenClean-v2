@@ -40,7 +40,6 @@ const createBookingSchema = z.object({
   frequency: z.enum(['once', 'weekly', 'monthly']).optional().default('once'),
   flat_size: z.enum(['', '1', '2', '3', '4', '5']).optional().default(''),
   package_name: z.enum(['', 'essential', 'complete', 'deep']).optional().default(''),
-  promo_code: z.string().trim().max(40).optional().default(''),
   estimated_total: z.union([z.number(), z.string(), z.null()]).optional(),
   note: z.string().max(500).optional().default(''),
   admin_note: z.string().max(1000).optional().default(''),
@@ -80,14 +79,12 @@ export const POST: APIRoute = async ({ request }) => {
       size: d.flat_size,
       pkg: d.package_name,
       frequency: d.frequency,
-      promo: d.promo_code,
     });
 
     const manualTotal = parseOptionalPrice(d.estimated_total);
     const finalTotal = manualTotal !== null ? manualTotal : quote.finalAmount;
     const baseAmount = quote.baseAmount ?? finalTotal;
-    const discountAmount = manualTotal !== null ? 0 : quote.frequencyDiscount + quote.promoDiscount;
-    const promoApplied = quote.promoCode || (d.promo_code.trim().toUpperCase() || null);
+    const discountAmount = manualTotal !== null ? 0 : quote.frequencyDiscount;
 
     const ref = await nextBookingOrderId(env.DB);
     const res = await env.DB.prepare(
@@ -118,7 +115,7 @@ export const POST: APIRoute = async ({ request }) => {
         d.frequency,
         d.flat_size || null,
         d.package_name || null,
-        promoApplied,
+        null,
         baseAmount,
         discountAmount,
         finalTotal,

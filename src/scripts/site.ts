@@ -203,7 +203,6 @@ if (bookingForm) {
   const pkgSel = bookingForm.querySelector<HTMLSelectElement>('select[name="package"]');
   const freqSel = bookingForm.querySelector<HTMLSelectElement>('select[name="frequency"]');
   const freqHidden = bookingForm.querySelector<HTMLInputElement>('input[name="frequency"]');
-  const promoInput = bookingForm.querySelector<HTMLInputElement>('input[name="promo"]');
   const quoteBox = bookingForm.querySelector<HTMLElement>('#quote-summary');
 
   const params = new URLSearchParams(location.search);
@@ -211,7 +210,6 @@ if (bookingForm) {
   const qArea = params.get('area');
   const qSize = params.get('size');
   const qPkg = params.get('package');
-  const qPromo = params.get('promo');
   const qFreq = params.get('frequency');
   const qSqft = params.get('sqft');
 
@@ -224,7 +222,6 @@ if (bookingForm) {
     }
   }
   if (qService && serviceSel) serviceSel.value = qService;
-  if (qPromo && promoInput) promoInput.value = qPromo.toUpperCase();
   if (qFreq && (qFreq === 'once' || qFreq === 'weekly' || qFreq === 'monthly')) {
     if (freqSel) freqSel.value = qFreq;
     if (freqHidden) freqHidden.value = qFreq;
@@ -290,10 +287,9 @@ if (bookingForm) {
       size: sizeSel?.value,
       pkg: pkgSel?.value,
       frequency: freqVal,
-      promo: promoInput?.value,
     });
 
-    if (quote.baseAmount === null && !promoInput?.value.trim()) {
+    if (quote.baseAmount === null) {
       quoteBox.hidden = true;
       return;
     }
@@ -315,19 +311,6 @@ if (bookingForm) {
         `<div class="q-line q-disc"><span>${lang === 'bn' ? 'প্ল্যান ছাড়' : 'Plan discount'}</span><span>−${formatBdt(quote.frequencyDiscount, lang)}</span></div>`,
       );
     }
-    if (quote.promoDiscount > 0 && quote.promoCode) {
-      lines.push(
-        `<div class="q-line q-disc"><span>${lang === 'bn' ? `প্রোমো (${quote.promoCode})` : `Promo (${quote.promoCode})`}</span><span>−${formatBdt(quote.promoDiscount, lang)}</span></div>`,
-      );
-    } else if (quote.promoError === 'INVALID_CODE') {
-      lines.push(
-        `<div class="q-line" style="color:#b3261e"><span>${lang === 'bn' ? 'অবৈধ প্রোমো কোড' : 'Invalid promo code'}</span><span>—</span></div>`,
-      );
-    } else if (quote.promoError === 'MIN_ORDER_NOT_MET') {
-      lines.push(
-        `<div class="q-line" style="color:#92400e"><span>${lang === 'bn' ? 'GC10 প্রযোজ্য ৳১,৫৯৯+ অর্ডারে' : 'GC10 requires ৳1,599+ order'}</span><span>—</span></div>`,
-      );
-    }
     if (quote.finalAmount !== null) {
       lines.push(
         `<div class="q-line q-total"><span>${lang === 'bn' ? 'আনুমানিক মোট' : 'Estimated total'}</span><span>${formatBdt(quote.finalAmount, lang)}</span></div>`,
@@ -337,7 +320,7 @@ if (bookingForm) {
     quoteBox.hidden = lines.length === 0;
   };
 
-  [serviceSel, sizeSel, pkgSel, freqSel, promoInput].forEach((el) => {
+  [serviceSel, sizeSel, pkgSel, freqSel].forEach((el) => {
     el?.addEventListener('change', updateQuote);
     el?.addEventListener('input', updateQuote);
   });
@@ -384,8 +367,6 @@ if (bookingForm) {
         quote?: {
           baseAmount?: number | null;
           frequencyDiscount?: number;
-          promoCode?: string | null;
-          promoDiscount?: number;
           estimatedTotal?: number | null;
         };
       };
@@ -463,15 +444,13 @@ if (bookingForm) {
       }
 
       const todayDhaka = new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10);
-      const totalDiscount =
-        (data.quote?.frequencyDiscount || 0) + (data.quote?.promoDiscount || 0);
+      const totalDiscount = data.quote?.frequencyDiscount || 0;
       const discountLabels = [
         data.quote?.frequencyDiscount
           ? payload.frequency === 'weekly'
             ? 'Weekly 10%'
             : 'Monthly 5%'
           : '',
-        data.quote?.promoCode ? data.quote.promoCode : '',
       ].filter(Boolean);
 
       const invoiceData: InvoiceData = {
@@ -780,7 +759,6 @@ document.querySelectorAll<HTMLElement>('[data-live-tracker]').forEach((root) => 
     timeSlot: string;
     packageName: string | null;
     flatSize?: string | null;
-    promoCode: string | null;
     estimatedTotal: number | null;
     createdAt?: string;
   }
@@ -789,7 +767,7 @@ document.querySelectorAll<HTMLElement>('[data-live-tracker]').forEach((root) => 
     const stLabel = statusLabels[b.status]?.[trackerLang] || b.status;
     const bookHref = `${trackerLang === 'bn' ? '/bn/book' : '/book'}?service=${encodeURIComponent(b.service)}&area=${encodeURIComponent(b.area)}${b.packageName ? `&package=${encodeURIComponent(b.packageName)}` : ''}${b.flatSize ? `&size=${encodeURIComponent(b.flatSize)}` : ''}`;
     const totalLine = b.estimatedTotal
-      ? `<p><strong>${trackerLang === 'bn' ? 'আনুমানিক মূল্য:' : 'Estimate:'}</strong> ${formatBdt(b.estimatedTotal, trackerLang)}${b.promoCode ? ` (${esc(b.promoCode)})` : ''}</p>`
+      ? `<p><strong>${trackerLang === 'bn' ? 'আনুমানিক মূল্য:' : 'Estimate:'}</strong> ${formatBdt(b.estimatedTotal, trackerLang)}</p>`
       : '';
     const pkgText = b.packageName ? ` (${esc(b.packageName)})` : '';
     const createdStr = b.createdAt
